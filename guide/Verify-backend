@@ -1,0 +1,78 @@
+
+
+---
+
+# Global `verify-backend` Setup Guide
+
+## 1. Install Postman CLI Globally
+**macOS / Linux / WSL:**
+```bash
+curl -o- "https://dl-cli.pstmn.io/install/unix.sh" | sh
+which postman && postman --version
+```
+
+**Windows (PowerShell):**
+```powershell
+powershell.exe -NoProfile -InputFormat None -ExecutionPolicy AllSigned -Command "[System.Net.ServicePointManager]::SecurityProtocol = 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://dl-cli.pstmn.io/install/win64.ps1'))"
+```
+
+*(Optional: If using Antigravity, also install the **Postman** plugin from the Marketplace and sign in if prompted. For Postman CLI workspace sync, run `postman login`.)*
+
+---
+
+## 2. Configure MySQL MCP Globally
+Credentials live only in your local machine's config (never in any repo).
+
+### Option A — Antigravity (`~/.gemini/config/mcp_config.json`)
+```json
+{
+  "mcpServers": {
+    "mysql": {
+      "command": "npx",
+      "args": ["-y", "@benborla29/mcp-server-mysql"],
+      "env": {
+        "MYSQL_HOST": "127.0.0.1",
+        "MYSQL_PORT": "3306",
+        "MYSQL_USER": "<your_mysql_user>",
+        "MYSQL_PASS": "<your_mysql_password>",
+        "MYSQL_DB": "<your_database>"
+      }
+    }
+  }
+}
+```
+
+### Option B — OpenCode (`~/.config/opencode/opencode.jsonc`)
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "mysql": {
+      "type": "local",
+      "command": ["npx", "-y", "@benborla29/mcp-server-mysql"],
+      "enabled": true,
+      "environment": {
+        "MYSQL_HOST": "127.0.0.1",
+        "MYSQL_PORT": "3306",
+        "MYSQL_USER": "<your_mysql_user>",
+        "MYSQL_PASS": "<your_mysql_password>",
+        "MYSQL_DB": "<your_database>"
+      }
+    },
+    "postman": {
+      "type": "remote",
+      "url": "https://mcp.postman.com/minimal",
+      "enabled": true
+    }
+  }
+}
+```
+
+
+## 3. Reload & Verify Any Backend Repo
+1. **Reload**:
+   - **Antigravity**: `Cmd + Shift + P` → `Developer: Reload Window`
+   - **OpenCode**: Restart `opencode`
+2. **Start your backend server** in your terminal (`npm run dev` or equivalent).
+3. **Run verification** in any backend repo:
+   > *"Use `verify-backend` to verify my changes."*
