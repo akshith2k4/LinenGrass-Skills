@@ -16,7 +16,7 @@ Orchestrate a clean, two-stage review using **two separate fresh subagents** (us
 
 1. **Agent 1 (Reviewer, fresh context):** Reviews `git diff <base>...HEAD` against [Review_Rules.md](./references/Review_Rules.md) and writes `.tmp/review_feedback.md`.
 2. **Agent 2 (Disprove-It-Fast Resolver, fresh context, 1 round):** Tries to disprove every finding in `.tmp/review_feedback.md`, fixes only evidence-backed issues, runs static checks, and writes `.tmp/review_resolution.md`.
-3. **Orchestrator (this session):** Re-runs verification (`verify` + tests) if any fix was accepted, confirms `.tmp/` is excluded from git, and pauses for user approval before `git push` and PR creation.
+3. **Orchestrator (this session):** Re-runs static checks/tests if any fix was accepted, commits verified changes, confirms `.tmp/` is excluded from git, reminds the user to run `verify-backend` (or `verify`), and pauses for user approval before `git push` and PR creation.
 
 ---
 
@@ -129,26 +129,26 @@ Spawn a **second fresh, isolated subagent** (do not reuse Agent 1's conversation
 
 ---
 
-## Phase 3 — Mandatory Re-Verification & Cleanliness Gate
+## Phase 3 — Static Re-Verification & Cleanliness Gate
 
 1. **If at least one item was marked `ACCEPT`:**
    - Confirm static checks pass after the final code edit (`npx eslint <changed-files>`, `npm run build`, and `npm test` or relevant test files; note any pre-existing baseline failures in `npm run lint` separately if unrelated).
-   - Execute the `verify` skill (or `verify-backend` if backend APIs/MySQL are involved) on the affected flows so live end-to-end verification re-runs after fixes.
    - Stage only the verified changed files (`git add <specific files>`, never `git add -A`) and commit on the feature branch.
 2. **If zero items were marked `ACCEPT`:**
-   - Confirm static checks and `verify` have already passed on the current `HEAD` commit (if not, run them now).
+   - Confirm static checks and tests have already passed on the current `HEAD` commit (if not, run them now).
 3. **Clean-diff verification:**
    - Run `git status --short` and `git diff --name-only <base>...HEAD`.
    - Confirm `.tmp/review_feedback.md` and `.tmp/review_resolution.md` are ignored by git and absent from `git diff --name-only <base>...HEAD`.
 
 ---
 
-## Phase 4 — Approval Gate & PR Handoff
+## Phase 4 — Verification Prompt, Approval Gate & PR Handoff
 
 **Pause before pushing.** Present the user with:
 1. Summary of `.tmp/review_feedback.md` vs `.tmp/review_resolution.md` (`ACCEPT` / `REJECT` counts and brief verdicts).
-2. Exact verification commands and `verify` outcomes observed after the final edit.
+2. Exact static/test verification commands and outcomes observed after the final edit.
 3. Current branch, base branch (`<base>`), and files in `git diff --name-only <base>...HEAD`.
 4. Links to `<rules_file>`, `.tmp/review_feedback.md`, and `.tmp/review_resolution.md`.
+5. **Required next-step reminder:** Explicitly tell the user they need to run the `verify-backend` skill (or `verify` if the change is frontend-only) to verify live behavior before pushing.
 
 Ask for explicit approval before running `git push -u origin <branch>`. Once approved, push the branch and share the Bitbucket pull request creation URL/link (noting that Phase 1 ends when the PR reaches Shabari).
