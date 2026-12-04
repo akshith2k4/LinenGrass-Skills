@@ -1,19 +1,20 @@
 ---
 name: code-review
 description: >-
-  Run the Phase 1 two-agent code review pipeline: validate Review_Rules.md exists,
-  spawn a fresh isolated Reviewer subagent to write .tmp/review_feedback.md, then
-  spawn a second fresh Disprove-It-Fast Resolver subagent to disprove comments or
-  fix confirmed issues and log .tmp/review_resolution.md, followed by mandatory
-  re-verification and approval-gated push/PR handoff. Use when reviewing branch
-  changes before raising a PR.
+  Run the Phase 1 two-agent code review pipeline: validate
+  references/Review_Rules.md exists, spawn a fresh isolated Reviewer subagent to
+  write .tmp/review_feedback.md, then spawn a second fresh Disprove-It-Fast
+  Resolver subagent to disprove comments or fix confirmed issues and log
+  .tmp/review_resolution.md, followed by mandatory re-verification and
+  approval-gated push/PR handoff. Use when reviewing branch changes before
+  raising a PR.
 ---
 
 # Phase 1 Code Review Pipeline
 
 Orchestrate a clean, two-stage review using **two separate fresh subagents** (using whatever isolated subagent mechanism your runtime provides) so neither the coder nor the reviewer grades its own work:
 
-1. **Agent 1 (Reviewer, fresh context):** Reviews `git diff <base>...HEAD` against `Review_Rules.md` and writes `.tmp/review_feedback.md`.
+1. **Agent 1 (Reviewer, fresh context):** Reviews `git diff <base>...HEAD` against [Review_Rules.md](./references/Review_Rules.md) and writes `.tmp/review_feedback.md`.
 2. **Agent 2 (Disprove-It-Fast Resolver, fresh context, 1 round):** Tries to disprove every finding in `.tmp/review_feedback.md`, fixes only evidence-backed issues, runs static checks, and writes `.tmp/review_resolution.md`.
 3. **Orchestrator (this session):** Re-runs verification (`verify` + tests) if any fix was accepted, confirms `.tmp/` is excluded from git, and pauses for user approval before `git push` and PR creation.
 
@@ -21,15 +22,16 @@ Orchestrate a clean, two-stage review using **two separate fresh subagents** (us
 
 ## Phase 0 — Rules Gate & Preflight
 
-1. **Check for `Review_Rules.md` first (Hard Gate):**
-   - Look for `Review_Rules.md` (also checking `REVIEW_RULES.md`, `review_rules.md`, or `.agents/rules/REVIEW_RULES.md` if `Review_Rules.md` is absent) and record `<rules_file>`.
-   - **If no review rules file exists: STOP immediately.** Do not inspect diffs, create `.tmp/` files, or spawn any subagents. Tell the user `Review_Rules.md` is missing and ask them to add it before running `code-review`.
+1. **Check for `Review_Rules.md` in `references/` first (Hard Gate):**
+   - Look for `.agents/skills/code-review/references/Review_Rules.md` ([Review_Rules.md](./references/Review_Rules.md); also checking lowercase `review_rules.md` inside `.agents/skills/code-review/references/` if absent) and record `<rules_file>`.
+   - **If no rules file exists in `references/`: STOP immediately.** Do not inspect diffs, create `.tmp/` files, or spawn any subagents. Tell the user `.agents/skills/code-review/references/Review_Rules.md` is missing and ask them to add it before running `code-review`.
 2. **Resolve the base branch `<base>`:**
-   - Use the base branch specified by the user if given.
-   -if no changes found in the current branch then ask user to switch branch.
+   - Use the base branch specified by the user.
+   - If no base branch was given, ask the user which base branch to diff against (do not assume `dev` or `main`).
 3. **Verify branch & diff:**
    - Run `git branch --show-current` and `git status --short`.
    - Confirm you are not on `<base>` and that `git diff --stat <base>...HEAD` is non-empty.
+   - If no changes are found in the current branch, pause and ask the user to switch branch.
    - If tracked source files have uncommitted edits, pause and ask the user whether to commit them first before reviewing `<base>...HEAD`.
 4. **Prepare `.tmp/` safely:**
    - Ensure `.tmp/` exists (`mkdir -p .tmp`) and verify it is ignored (`git check-ignore -q .tmp/review_feedback.md`). If not ignored, stop and add `.tmp/` to `.gitignore` first.
@@ -48,7 +50,7 @@ Spawn a **new, isolated subagent** with zero prior coding-session history.
 
 1. **Reviewer instructions & inputs (strictly limited to these four items):**
    - Base branch `<base>` and diff command `git diff <base>...HEAD`
-   - Resolved `<rules_file>` path (`Review_Rules.md`)
+   - Resolved `<rules_file>` path (`.agents/skills/code-review/references/Review_Rules.md`)
    - Short ticket description (1–3 sentences)
    - Output path `.tmp/review_feedback.md`
 2. **Reviewer contract:**
@@ -95,7 +97,7 @@ Spawn a **second fresh, isolated subagent** (do not reuse Agent 1's conversation
 
 1. **Resolver inputs:**
    - Path to `.tmp/review_feedback.md`
-   - Resolved `<rules_file>` path (`Review_Rules.md`)
+   - Resolved `<rules_file>` path (`.agents/skills/code-review/references/Review_Rules.md`)
    - Short ticket description and path to any matching `docs/plans/*.md` / `docs/understanding/*.md`
    - Base branch `<base>`
    - Output path `.tmp/review_resolution.md`
@@ -104,7 +106,7 @@ Spawn a **second fresh, isolated subagent** (do not reuse Agent 1's conversation
    - **Adversarial first pass:** Treat every `RF-*` comment as potentially wrong, out-of-scope, or missing context. For each item, read the target file, callers, tests, and requirements and **try to disprove the comment first** before accepting it.
    - Assign one verdict per item:
      - `REJECT`: Prove why the finding is invalid using concrete code context (`file:line`), ticket/plan requirement constraints, an `Ignore` clause in `<rules_file>`, or regression risk. Make zero edits for rejected items.
-     - `ACCEPT`: Confirm the flaw genuinely violates the cited rule in `<rules_file>` with concrete evidence, and apply the minimal clean fix within task scope.
+     - `ACCEPT`: Confirm the flaw genuinely violates the cited rule in `<rules_file>` with concrete evidence, and fix the root cause cleanly within task scope (no band-aid patches, and no unrelated edits outside scope).
    - If at least one item is `ACCEPT`ed:
      - Fix only the `ACCEPT`ed items.
      - Run static checks after your final edit: targeted ESLint (`npx eslint <changed-files>`), `npm run lint` (to check for no new repo-wide errors), `npm run build`, and tests (`npm test` if defined in `package.json`, plus any relevant test files). Fix any regressions introduced.
