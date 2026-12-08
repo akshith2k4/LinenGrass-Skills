@@ -1,17 +1,28 @@
 ---
 name: verify-backend
 description: >-
-  Live end-to-end verification for backend APIs and MySQL database changes
-  using predefined tools (Postman for API calls, MySQL MCP for read-only
-  database checks) without touching secrets. Understands changes, runs static
-  checks, confirms the plan and tools with the user, verifies live via Postman
-  and MySQL MCP, and iterates on fixes up to 3 attempts. Use when verifying
-  backend or API/DB changes.
+  Use when verifying backend API or MySQL DB changes live via Postman and MySQL
+  MCP without touching secrets, with up to 3 fix-and-reverify attempts.
+metadata:
+  author: LinenGrass
+  tags:
+    - verification
+    - backend
+    - api
+    - mysql
 ---
 
 # Verify Backend Changes Live
 
+## Purpose
+
 Perform live, end-to-end verification of backend API and MySQL database changes using **predefined tools** — **Postman** for API execution and **MySQL MCP** for read-only database verification — **without ever reading, asking for, or handling raw secrets**.
+
+## Prerequisites
+
+- **Postman** tool/MCP connected (with configured base URLs, headers, and auth tokens).
+- **MySQL MCP** tool connected (with read-only query access).
+- Target backend server running locally or in a reachable test environment.
 
 ## Predefined Tool Policy (Strict)
 
@@ -29,7 +40,9 @@ Perform live, end-to-end verification of backend API and MySQL database changes 
 
 ---
 
-## Workflow
+## Instructions
+
+Follow Phases 1–5 in order.
 
 ### Phase 1 — Understand Changes & Draft Verification Plan
 
@@ -100,4 +113,28 @@ If any scenario in Phase 3 fails:
    - **Results table**: scenario, `PASS`/`FAIL`, attempts taken, and observed evidence (HTTP status, response summary, MySQL query result).
    - **Fixes applied** (if any): what failed initially, what was changed, and confirmation that the re-test passed.
    - **Issues remaining**: exact reproduction steps and observed errors/logs for any unresolved failures.
+
+## Examples
+
+```sql
+-- Phase 3 read-only MySQL MCP verification after a POST/PATCH API call
+SELECT id, status, updated_at
+FROM orders
+WHERE id = 12345;
+```
+
+## Limitations
+
+- Cannot start servers or run migrations that require private credentials; the user must run those in their own terminal.
+- Never falls back to `curl`, `httpie`, raw `mysql` CLI, or `.env` inspection if Postman or MySQL MCP is unavailable.
+- Auto-fix loop is capped at 3 attempts per issue and excludes unapproved schema/contract changes.
+
+## Troubleshooting
+
+- **Error:** Postman or MySQL MCP tool is missing from the live tool list.  
+  **Cause:** Required plugin/MCP server is not connected or authenticated.  
+  **Solution:** Stop and ask the user to connect/authenticate the missing tool before proceeding.
+- **Error:** API returns `401 Unauthorized` or connection refused.  
+  **Cause:** Expired Postman auth token or backend server not running.  
+  **Solution:** Classify as an environment/auth block, do not edit code, and ask the user to refresh credentials or start the server.
 

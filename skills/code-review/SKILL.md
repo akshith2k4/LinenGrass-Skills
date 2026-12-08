@@ -1,22 +1,33 @@
 ---
 name: code-review
 description: >-
-  Run the Phase 1 two-agent code review pipeline: validate
-  references/Review_Rules.md exists, spawn a fresh isolated Reviewer subagent to
-  write .tmp/review_feedback.md, then spawn a second fresh Disprove-It-Fast
-  Resolver subagent to disprove comments or fix confirmed issues and log
-  .tmp/review_resolution.md, followed by mandatory re-verification and
-  approval-gated push/PR handoff. Use when reviewing branch changes before
-  raising a PR.
+  Use when reviewing branch changes before raising a PR. Runs a two-agent
+  Reviewer and Disprove-It-Fast Resolver pipeline with static re-verification.
+metadata:
+  author: LinenGrass
+  tags:
+    - code-review
+    - quality
+    - pull-request
 ---
 
 # Phase 1 Code Review Pipeline
+
+## Purpose
 
 Orchestrate a clean, two-stage review using **two separate fresh subagents** (using whatever isolated subagent mechanism your runtime provides) so neither the coder nor the reviewer grades its own work:
 
 1. **Agent 1 (Reviewer, fresh context):** Reviews `git diff <base>...HEAD` against [Review_Rules.md](./references/Review_Rules.md) and writes `.tmp/review_feedback.md`.
 2. **Agent 2 (Disprove-It-Fast Resolver, fresh context, 1 round):** Tries to disprove every finding in `.tmp/review_feedback.md`, fixes only evidence-backed issues, runs static checks, and writes `.tmp/review_resolution.md`.
 3. **Orchestrator (this session):** Re-runs static checks/tests if any fix was accepted, commits verified changes, confirms `.tmp/` is excluded from git, reminds the user to run `verify-backend` (or `verify`), and pauses for user approval before `git push` and PR creation.
+
+## Prerequisites
+
+- A rules file at `.agents/skills/code-review/references/Review_Rules.md` (or [Review_Rules.md](./references/Review_Rules.md)).
+- A feature branch with commits ahead of a user-specified `<base>` branch.
+- `.tmp/` excluded via `.gitignore`.
+
+## Instructions
 
 ---
 
@@ -109,7 +120,7 @@ Spawn a **second fresh, isolated subagent** (do not reuse Agent 1's conversation
      - `ACCEPT`: Confirm the flaw genuinely violates the cited rule in `<rules_file>` with concrete evidence, and fix the root cause cleanly within task scope (no band-aid patches, and no unrelated edits outside scope).
    - If at least one item is `ACCEPT`ed:
      - Fix only the `ACCEPT`ed items.
-     - Run static checks after your final edit: targeted ESLint (`npx eslint <changed-files>`), `npm run lint` (to check for no new repo-wide errors), `npm run build`, and tests (`npm test` if defined in `package.json`, plus any relevant test files). Fix any regressions introduced.
+     - Run static checks after your final edit: targeted ESLint (`npm exec -- eslint <changed-files>`), `npm run lint` (to check for no new repo-wide errors), `npm run build`, and tests (`npm test` if defined in `package.json`, plus any relevant test files). Fix any regressions introduced.
    - Write `.tmp/review_resolution.md` using this format:
 
      ```markdown
@@ -132,7 +143,7 @@ Spawn a **second fresh, isolated subagent** (do not reuse Agent 1's conversation
 ## Phase 3 — Static Re-Verification & Cleanliness Gate
 
 1. **If at least one item was marked `ACCEPT`:**
-   - Confirm static checks pass after the final code edit (`npx eslint <changed-files>`, `npm run build`, and `npm test` or relevant test files; note any pre-existing baseline failures in `npm run lint` separately if unrelated).
+   - Confirm static checks pass after the final code edit (`npm exec -- eslint <changed-files>`, `npm run build`, and `npm test` or relevant test files; note any pre-existing baseline failures in `npm run lint` separately if unrelated).
    - Stage only the verified changed files (`git add <specific files>`, never `git add -A`) and commit on the feature branch.
 2. **If zero items were marked `ACCEPT`:**
    - Confirm static checks and tests have already passed on the current `HEAD` commit (if not, run them now).
@@ -152,3 +163,26 @@ Spawn a **second fresh, isolated subagent** (do not reuse Agent 1's conversation
 5. **Required next-step reminder:** Explicitly tell the user they need to run the `verify-backend` skill (or `verify` if the change is frontend-only) to verify live behavior before pushing.
 
 Ask for explicit approval before running `git push -u origin <branch>`. Once approved, push the branch and share the Bitbucket pull request creation URL/link (noting that Phase 1 ends when the PR reaches Shabari).
+
+## Examples
+
+```bash
+# Phase 0 preflight checks
+git branch --show-current
+git diff --stat main...HEAD
+git check-ignore -q .tmp/review_feedback.md
+```
+
+## Limitations
+
+- Requires two isolated subagent contexts; cannot guarantee independent review if run in a single shared session.
+- Does not verify live runtime behavior or database state (use `verify-backend` or `verify` before pushing).
+
+## Troubleshooting
+
+- **Error:** `.agents/skills/code-review/references/Review_Rules.md` is missing.  
+  **Cause:** Repository has not configured review rules yet.  
+  **Solution:** Stop immediately and ask the user to add `Review_Rules.md` in `references/`.
+- **Error:** `.tmp/review_feedback.md` is tracked or not ignored by git.  
+  **Cause:** `.tmp/` is missing from `.gitignore`.  
+  **Solution:** Add `.tmp/` to `.gitignore` before creating review artifacts.

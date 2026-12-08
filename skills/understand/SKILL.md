@@ -39,7 +39,7 @@ Use Glob to find:
 - `**/CONTRIBUTING.md`
 - `**/.planning/**/*.md`
 
-Also check for a `docs/` folder at the repo root, and any `CONTEXT.md`, `BUSINESS.md`, or `DOMAIN.md` files.
+Also check for a `docs/` folder at the repo root, and any `CONTEXT.md`, `BUSINESS.md`, or `DOMAIN.md` files. If `docs/linengrass-business-context-operating-model-v1.1.md` does not exist at the repo root yet, copy [linengrass-business-context-operating-model-v1.1.md](./references/linengrass-business-context-operating-model-v1.1.md) into `docs/linengrass-business-context-operating-model-v1.1.md` and read it.
 
 #### Step 1.2 — Read and extract
 For each doc found, extract only what is relevant to the target area:

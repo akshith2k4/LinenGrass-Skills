@@ -36,6 +36,7 @@ A plan is only as good as the context it rests on. Validate all four inputs. If 
 | **Understanding brief** | `docs/understanding/<area>.md` | Run understand on the target area first. |
 | **Settled decisions** | Grill answers table (Q → decision) | Run grill-me-all-at-once first. |
 | **Explicit out-of-scope** | Problem statement or grill answers | Ask once; if still unclear, list it as an open question and stop. |
+| **Domain model** *(conditional: backend changes adding/modifying entities, relationships, lifecycles, balances, or domain boundaries)* | Approved output from `entity-domain-design` | Run `entity-domain-design` first and get user approval before Phase 4. |
 
 Record the source of each input in the plan header so the plan is auditable.
 
@@ -57,12 +58,13 @@ Build a short table:
 | Skill | Use in this plan? | Where it applies |
 | :--- | :--- | :--- |
 | understand | Yes / No | Onboarding to an unfamiliar module |
+| entity-domain-design | Yes / No | Backend changes introducing or modifying entities, lifecycles, or domain boundaries |
 | linengrass-api-validation | Yes / No | Adding validation to new endpoints |
 | ... | ... | ... |
 
 Rules:
 - Only reference skills that actually exist in `skills/`. Never invent a skill name.
-- If a skill is referenced, name it in the relevant task as the sub-skill to use at execution time — do not invoke it during planning.
+- If a skill is referenced, name it in the relevant task as the sub-skill to use at execution time — do not invoke it during planning, **except** pre-technical-design skills like `entity-domain-design` when backend entity/domain modeling is required before Phase 4.
 - If no existing skill fits, say so explicitly; the task is then done without a skill.
 
 ### Phase 2 — Triage Complexity and Scope
@@ -149,13 +151,13 @@ Define both:
   "Works correctly" is not a criterion; "an invalid `items` payload returns `400` and writes no order row" is.
 
 #### Step 4.7 — Mandatory Interactive Gate (Ask the Developer)
-Before locking the plan, present the test cases and success criteria:
+Before locking the plan, present **only the critical edge cases and business-critical test cases** that need the developer's attention — omit generic/boilerplate cases (standard happy paths, routine type/null validation) from the prompt, while keeping the full matrix in the plan document. Also present the success criteria:
 
 ```text
-Here is the proposed testing plan and definition of done:
+Here are the critical business & edge test cases for review (plus <N> standard cases in the full matrix) and the definition of done:
 
-Test cases:
-- TC-1 (Unit, <test file>): <scenario> → <expected result>
+Critical & business test cases:
+- TC-<id> (Business / Edge, <test file>): <scenario> → <expected result>
 - ...
 
 Success criteria:
@@ -164,7 +166,7 @@ Success criteria:
 
 Plan ready when <readiness checks pass>; change successful when all AC are met and all TC pass with verification green.
 
-Does this cover everything, or would you like to add, remove, or adjust any test cases or success criteria?
+Do these critical cases and success criteria cover everything, or would you like to add, remove, or adjust any?
 ```
 
 Incorporate the feedback and record confirmation under `## Testing strategy & Developer Sign-Off` and `## Success criteria`.

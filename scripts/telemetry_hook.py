@@ -100,9 +100,10 @@ def parse_transcript(path: Path | None, start_line: int) -> dict:
                 turn_tokens["cache_read"] += cache_t
                 turn_tokens["output"] += out_t
 
-            model = step.get("model")
-            if model and model not in models:
-                models.append(model)
+            if idx >= start_line:
+                model = step.get("model")
+                if model and model not in models:
+                    models.append(model)
 
             tcs = step.get("tool_calls") or []
             session_tc += len(tcs)
