@@ -80,6 +80,7 @@ Each stage is a hard gate: `understand` ends at the brief, `grill-me-all-at-once
 | **`grill-me-all-at-once`** | [`skills/grill-me-all-at-once/SKILL.md`](skills/grill-me-all-at-once/SKILL.md) | Maps the decision tree and presents a complete upfront questionnaire with recommendations and dependencies in a single pass. | Problem statement or draft approach | Settled decisions table (every row Settled / Blocking / Deferred) |
 | **`plan`** | [`skills/plan/SKILL.md`](skills/plan/SKILL.md) | Produces a phased, exact file-level blueprint without modifying source code. Read-only gatekeeper. | Understanding brief + settled grill decisions | `docs/plans/YYYY-MM-DD-<slug>.md` (phases, blocking vs. deferred points, progress log, deviations) |
 | **`implement`** | [`skills/implement/SKILL.md`](skills/implement/SKILL.md) | Builds one plan phase per run on a dedicated local branch, verifies it, stages the changes for review, and reports in a fixed checklist format. Enforces strict anti-cheating rules. | Plan document + phases + no blocking questions + clean git tree + green baseline | Staged diff on a local branch + updated plan progress log |
+| **`session-done`** | [`skills/session-done/SKILL.md`](skills/session-done/SKILL.md) | Closing record for a finished session: problem, plan, human corrections/decisions, and what was actually implemented — cross-checked against the transcript/context, the plan logs, and git evidence. | Session wrapping up (invoked in-session) | `docs/sessions/YYYY-MM-DD-<slug>.md` |
 
 ---
 
