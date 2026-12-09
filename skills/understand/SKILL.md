@@ -134,8 +134,6 @@ After saving the brief:
 3. State that the next step is `grill-me-all-at-once` to settle the open decisions, followed by `plan`. Do not invoke either automatically unless the developer asks.
 
 ## Anti-Patterns
-- **Do not ask the developer before scanning**. If the answer is in the code or docs, asking wastes their time and signals the skill is not working.
 - **Do not guess at business context**. If neither source answers a question, ask. Do not invent a rationale.
-- **Do not roll into planning or implementation**. The brief is the deliverable; stop and hand off.
 - **Do not write a generic architecture document**. Every claim must cite a specific file path and line, or a specific doc section.
 - **Do not skip tests**. Tests encode expected behavior more reliably than comments.

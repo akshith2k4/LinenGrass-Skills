@@ -94,14 +94,6 @@ After the developer confirms the decisions table:
 2. Stop. Do not create a branch, edit source, run implementation commands, or invoke the implement skill.
 3. State that the next step is the `plan` skill, which turns these decisions into a phased plan document. Implementation begins only after that plan exists and the developer explicitly asks to execute it — and `implement` executes it one phase at a time, without discussion. This is why every question must be settled or explicitly deferred here.
 
-## Anti-Patterns
-- **Do not dump 40 questions with no structure**. Group by section, number continuously, and mark dependencies.
-- **Do not roll straight into implementation**. Confirmed decisions feed `plan`; they are not a license to code.
-- **Do not ask facts**. If the answer is in the repo or the docs, find it. Asking the developer erodes trust in the skill.
-- **Do not silently resolve a dependency conflict**. If Q1 and Q4 contradict, surface it — do not pick one without telling the developer.
-- **Do not skip the confirmation step**. "All at once" changes the asking model, not the alignment requirement.
-- **Do not hand off with unlabeled loose ends**. Every row in the decisions table is Settled, Blocking, or Deferred. An unlabeled gap becomes a blocker downstream and stalls implementation.
-
 ## When This Variant Is the Wrong Choice
 The original round-based skill exists for a reason: questions whose prerequisites are unsettled are hard to answer well in a vacuum. Use this variant when:
 

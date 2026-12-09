@@ -28,8 +28,6 @@ Output: exactly one file, `docs/sessions/YYYY-MM-DD-<slug>.md`.
 
 Read-only on source. Do not create, edit, delete, move, or copy source files. Do not install packages. Do not stage, commit, or push anything — the only permitted write is the session document. (Committing it is a separate, explicit developer request, not part of this skill.)
 
-Announce at start: "I'm using the session-done skill to write the session record."
-
 ## When to Use
 
 - The developer says the session is done / wrapping up / to "write up the session"

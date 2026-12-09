@@ -19,8 +19,6 @@ The plan must also be **phased** and **resumable**. `implement` executes one pha
 
 Read-only on source. Do not create, edit, delete, move, or copy source files. Do not install packages. Do not change git state. The only permitted write is the plan document at `docs/plans/YYYY-MM-DD-<task-slug>.md`.
 
-Announce at start: "I'm using the plan skill to write the implementation plan."
-
 ## When to Use
 - The understand skill has produced `docs/understanding/<area>.md`
 - The grill-me-all-at-once skill has produced settled answers or a decisions table
@@ -361,23 +359,6 @@ All AC are met, all TC pass, verification commands are green, out-of-scope is un
 ```
 
 ---
-
-## Anti-Patterns
-- **Planning without the input contract**. If understand or grill-me-all-at-once was skipped, the plan is fiction. Refuse and route back.
-- **Auditing inside the plan**. "Step 1: explore the codebase" is a planning failure, not a plan step.
-- **Referencing a skill that does not exist**. Read `skills/*/SKILL.md` first.
-- **Vague tasks**. "Update the service" is not executable; "Modify `src/services/order.ts:88-120` to call `validateOrder()` before persistence" is.
-- **Dumping full implementations**. The plan is a blueprint, not the code.
-- **Summarizing test coverage instead of listing cases**. Enumerate every case with input and expected result.
-- **Unfalsifiable success criteria**. Every criterion must name the check that proves it.
-- **Assuming testing scope without asking**. Present the test cases and success criteria for sign-off during planning.
-- **Editing source**. This skill is read-only except for the plan document.
-- **Silently resolving contradictions**. If grill answers conflict with the code or with each other, surface it — do not pick a side quietly.
-- **Over-planning a simple change**. Calibrate to the complexity tier.
-- **One unphased task list for a multi-file change**. Without phases, `implement` builds everything in one session, exhausts the budget, and leaves no resume point.
-- **Recording a deferred idea as a blocking question**. It stalls implementation for something the plan already decided not to build.
-- **Recording a real blocker as a deferred point**. It ships broken code instead of asking the one question that mattered.
-- **Omitting the progress log or deviations sections**. `implement` writes to them; if they are missing from the template, resumability and auditability are lost.
 
 ## Handoff
 After saving and self-review, tell the user the plan path and offer execution:
