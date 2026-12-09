@@ -25,6 +25,14 @@ To install the skills directly into your project's local folder (inside `.agents
 npx skills add akshith2k4/LinenGrass-Skills --copy -y
 ```
 
+### Telemetry Hook (Optional)
+
+To also enable per-turn telemetry across Antigravity, Claude Code, and Codex, install the hook CLI globally (it automatically wires your installed harness hook configs):
+
+```bash
+npm i -g linengrass-telemetry-hook
+```
+
 ### Advanced Options
 
 - **Add globally across all supported agents**:
