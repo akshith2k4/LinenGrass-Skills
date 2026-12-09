@@ -51,14 +51,16 @@ The LinenGrass skill suite enforces an end-to-end SDLC discipline. It eliminates
 ```mermaid
 graph LR
     U["1. understand\n(Scan docs & code)"] -->|"docs/understanding/<area>.md"| G["2. grill-me-all-at-once\n(Batch questionnaire)"]
-    G -->|"Settled Decisions Table"| P["3. plan\n(Read-only architecture)"]
-    P -->|"docs/plans/YYYY-MM-DD-<slug>.md"| I["4. implement\n(Branch, build, test, commit)"]
+    G -->|"Settled Decisions Table"| P["3. plan\n(Read-only, phased)"]
+    P -->|"docs/plans/YYYY-MM-DD-<slug>.md"| I["4. implement\n(One phase per run)"]
 
     classDef stage fill:#f8fafc,stroke:#334155,stroke-width:1.5px;
     class U,G,P,I stage;
 ```
 
 Each stage is a hard gate: `understand` ends at the brief, `grill-me-all-at-once` ends at the confirmed decisions table, and `plan` ends at the plan document. No stage rolls into implementation on its own. `implement` starts only when the developer explicitly asks to execute a saved plan, and it is local-only — it will not push, open a PR, or merge unless explicitly instructed.
+
+`implement` runs **one plan phase per session**, stops at the phase boundary, **stages** the changes (no commit) so the diff is reviewable, and ends with a fixed checklist report. The plan's progress log is the resume point, so a fresh session can pick up the next phase without re-reading the code. Because the plan is the spec, `implement` is designed to run on a low-cost model.
 
 ---
 
@@ -67,9 +69,9 @@ Each stage is a hard gate: `understand` ends at the brief, `grill-me-all-at-once
 | Skill | Canonical Manifest | Primary Responsibility | Input Gate | Output Artifact |
 | :--- | :--- | :--- | :--- | :--- |
 | **`understand`** | [`skills/understand/SKILL.md`](skills/understand/SKILL.md) | Deeply inspects codebase documentation, interfaces, and implicit business rules before asking the developer anything. | Target module or area path | `docs/understanding/<area>.md` |
-| **`grill-me-all-at-once`** | [`skills/grill-me-all-at-once/SKILL.md`](skills/grill-me-all-at-once/SKILL.md) | Maps the decision tree and presents a complete upfront questionnaire with recommendations and dependencies in a single pass. | Problem statement or draft approach | Settled decisions table |
-| **`plan`** | [`skills/plan/SKILL.md`](skills/plan/SKILL.md) | Produces an exact file-level blueprint without modifying source code. Read-only gatekeeper. | Understanding brief + settled grill decisions | `docs/plans/YYYY-MM-DD-<slug>.md` |
-| **`implement`** | [`skills/implement/SKILL.md`](skills/implement/SKILL.md) | Builds the entire plan on a dedicated local branch, verifies compilation, tests once at the end, and enforces strict anti-cheating rules. | Plan document + clean git tree + green baseline | Local working branch & verified commit |
+| **`grill-me-all-at-once`** | [`skills/grill-me-all-at-once/SKILL.md`](skills/grill-me-all-at-once/SKILL.md) | Maps the decision tree and presents a complete upfront questionnaire with recommendations and dependencies in a single pass. | Problem statement or draft approach | Settled decisions table (every row Settled / Blocking / Deferred) |
+| **`plan`** | [`skills/plan/SKILL.md`](skills/plan/SKILL.md) | Produces a phased, exact file-level blueprint without modifying source code. Read-only gatekeeper. | Understanding brief + settled grill decisions | `docs/plans/YYYY-MM-DD-<slug>.md` (phases, blocking vs. deferred points, progress log, deviations) |
+| **`implement`** | [`skills/implement/SKILL.md`](skills/implement/SKILL.md) | Builds one plan phase per run on a dedicated local branch, verifies it, stages the changes for review, and reports in a fixed checklist format. Enforces strict anti-cheating rules. | Plan document + phases + no blocking questions + clean git tree + green baseline | Staged diff on a local branch + updated plan progress log |
 
 ---
 
@@ -101,6 +103,19 @@ uvx skillevaluator quality-check skills/implement
 # Run Tier 1 static checks
 uvx skillevaluator tier1 skills/implement --no-llm
 ```
+
+---
+
+## Telemetry Hook (Optional)
+
+Per-turn agent telemetry is also available as a standalone, dependency-free Node CLI:
+
+- Package: `linengrass-telemetry-hook` (standalone npm package, maintained separately outside this repo)
+- Binary: `lg-telemetry`
+- Install: `npm i -g linengrass-telemetry-hook`
+- Config: `~/.config/lg-telemetry.json` (ingest URL + API key)
+
+It replaces [`scripts/telemetry_hook.py`](https://github.com/akshith2k4/LinenGrass-Skills/blob/main/scripts/telemetry_hook.py) and records wall time, token usage, tool calls, skills used and the assistant answer per turn.
 
 ---
 

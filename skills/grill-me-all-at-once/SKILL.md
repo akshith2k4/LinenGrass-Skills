@@ -76,13 +76,23 @@ After the developer replies:
 3. **Ask only the genuinely blocked questions**. These are the questions the developer could not answer because their prerequisite was itself unanswered. This should be a short list — if it is long, the questionnaire was poorly scoped, not the developer's fault.
 
 ### Step 6 — Confirm Shared Understanding
-Restate the settled decisions as a compact table (Question → Decision → Source: user / recommended / derived) and ask the developer to confirm. The original skill's completion rule still applies: do not act until the user confirms shared understanding. Once confirmed, stop — the decisions table feeds `plan`, it is not permission to implement.
+Restate the settled decisions as a compact table (Question → Decision → Source: user / recommended / derived → Status) and ask the developer to confirm. The original skill's completion rule still applies: do not act until the user confirms shared understanding. Once confirmed, stop — the decisions table feeds `plan`, it is not permission to implement.
+
+Every row must carry a **status** so `plan` never has to guess what blocks implementation:
+
+| Status | Meaning |
+| :--- | :--- |
+| **Settled** | Answered — implement exactly this |
+| **Blocking** | Unanswered and implementation cannot proceed without it — `plan` must stop until it is resolved |
+| **Deferred** | Known, deliberately out of scope for now — `plan` records it as a non-blocking open point and `implement` must not stop for it |
+
+Deferred is not a dumping ground. If an unanswered question changes what gets built, it is Blocking. Only classify an item as Deferred when the developer explicitly says it can wait.
 
 ## Handoff
 After the developer confirms the decisions table:
-1. Record the final table (Question → Decision → Source) in the response.
+1. Record the final table (Question → Decision → Source → Status) in the response.
 2. Stop. Do not create a branch, edit source, run implementation commands, or invoke the implement skill.
-3. State that the next step is the `plan` skill, which turns these decisions into a plan document. Implementation begins only after that plan exists and the developer explicitly asks to execute it.
+3. State that the next step is the `plan` skill, which turns these decisions into a phased plan document. Implementation begins only after that plan exists and the developer explicitly asks to execute it — and `implement` executes it one phase at a time, without discussion. This is why every question must be settled or explicitly deferred here.
 
 ## Anti-Patterns
 - **Do not dump 40 questions with no structure**. Group by section, number continuously, and mark dependencies.
@@ -90,6 +100,7 @@ After the developer confirms the decisions table:
 - **Do not ask facts**. If the answer is in the repo or the docs, find it. Asking the developer erodes trust in the skill.
 - **Do not silently resolve a dependency conflict**. If Q1 and Q4 contradict, surface it — do not pick one without telling the developer.
 - **Do not skip the confirmation step**. "All at once" changes the asking model, not the alignment requirement.
+- **Do not hand off with unlabeled loose ends**. Every row in the decisions table is Settled, Blocking, or Deferred. An unlabeled gap becomes a blocker downstream and stalls implementation.
 
 ## When This Variant Is the Wrong Choice
 The original round-based skill exists for a reason: questions whose prerequisites are unsettled are hard to answer well in a vacuum. Use this variant when:

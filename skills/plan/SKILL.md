@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Use when you have a problem statement and settled context from the understand and grill-me-all-at-once skills, and need a concrete, file-level implementation plan before touching code. Read-only on source — produces a plan document only. Do not use for single-line fixes or when the problem statement is still ambiguous.
+description: Use when you have a problem statement and settled context from the understand and grill-me-all-at-once skills, and need a concrete, phased, file-level implementation plan before touching code. Read-only on source — produces a plan document only. Do not use for single-line fixes or when the problem statement is still ambiguous.
 allowed-tools: "Read Grep Glob Bash(git:, ls:, find:, cat:)"
 metadata:
   author: LinenGrass
@@ -14,6 +14,8 @@ metadata:
 
 ## Overview
 Turn a problem statement + understanding brief + settled grilling decisions into a neat, executable implementation plan. The plan must be specific enough that an engineer with zero context can execute it task by task, list every test case, define what success looks like, and trace every change to a stated problem or confirmed decision.
+
+The plan must also be **phased** and **resumable**. `implement` executes one phase per run and stops at the boundary, so every phase has to be independently implementable, verifiable, and small enough to fit one agent session. The plan carries the state that makes resuming possible: a progress log, a deviations log, and an explicit split between *blocking questions* (which stop implementation) and *deferred / open points* (which never do).
 
 Read-only on source. Do not create, edit, delete, move, or copy source files. Do not install packages. Do not change git state. The only permitted write is the plan document at `docs/plans/YYYY-MM-DD-<task-slug>.md`.
 
@@ -35,7 +37,7 @@ A plan is only as good as the context it rests on. Validate all four inputs. If 
 | **Problem statement** (1–2 sentences) | User, or the grill session | Ask for it in one sentence. Do not proceed. |
 | **Understanding brief** | `docs/understanding/<area>.md` | Run understand on the target area first. |
 | **Settled decisions** | Grill answers table (Q → decision) | Run grill-me-all-at-once first. |
-| **Explicit out-of-scope** | Problem statement or grill answers | Ask once; if still unclear, list it as an open question and stop. |
+| **Explicit out-of-scope** | Problem statement or grill answers | Ask once. If it is still unclear but does not change what gets built, record it as a deferred open point and continue. Stop only if it is a genuine blocking question. |
 | **Domain model** *(conditional: backend changes adding/modifying entities, relationships, lifecycles, balances, or domain boundaries)* | Approved output from `entity-domain-design` | Run `entity-domain-design` first and get user approval before Phase 4. |
 
 Record the source of each input in the plan header so the plan is auditable.
@@ -72,11 +74,13 @@ Calibrate the plan to the size of the change. Over-planning a one-file change is
 
 | Tier | Scope | Plan shape |
 | :--- | :--- | :--- |
-| **Simple** | < 1 hour, one file or a few lines | Short plan: what changes, where, one test case, one verification step |
-| **Medium** | 1 hour–1 day, several files | File map + numbered tasks + testing section |
-| **Complex** | Multi-day, migrations, new service, cross-cutting | Full template below, phased tasks, risks, rollback |
+| **Simple** | < 1 hour, one file or a few lines | Short plan: what changes, where, one test case, one verification step. One phase. |
+| **Medium** | 1 hour–1 day, several files | File map + numbered tasks grouped into 2–4 phases + testing section |
+| **Complex** | Multi-day, migrations, new service, cross-cutting | Full template below, phased tasks, risks, rollback. One phase per session-sized chunk of work. |
 
 If the problem statement spans multiple independent subsystems, split into separate plans — one per subsystem — and say so.
+
+Phases are mandatory for Medium and Complex plans. A single unphased task list forces `implement` to build everything in one session, which exhausts the context budget and leaves no resume point if the session dies mid-way.
 
 ### Phase 3 — Verify Codebase Facts
 The understanding brief is a snapshot; the code may have moved. Re-verify every file path and line reference the plan will rely on.
@@ -150,8 +154,27 @@ Define both:
 
   "Works correctly" is not a criterion; "an invalid `items` payload returns `400` and writes no order row" is.
 
-#### Step 4.7 — Mandatory Interactive Gate (Ask the Developer)
-Before locking the plan, present **only the critical edge cases and business-critical test cases** that need the developer's attention — omit generic/boilerplate cases (standard happy paths, routine type/null validation) from the prompt, while keeping the full matrix in the plan document. Also present the success criteria:
+#### Step 4.7 — Group Tasks into Phases
+
+`implement` runs one phase per session and stops at the boundary. Group the tasks so each phase is a safe stopping point:
+
+- **Independently implementable** — no phase depends on a task scheduled in a later phase.
+- **Independently verifiable** — each phase names the command that proves it is done (typecheck, focused tests, migration check).
+- **Session-sized** — a phase should fit comfortably in one agent session. If a phase would take more than ~40% of a session's budget, split it.
+- **Ordered by dependency** — foundational work (types, schemas, migrations, shared helpers) lands in earlier phases; consumers and integration come later.
+- **Every task belongs to exactly one phase.** No orphans, no duplicates.
+
+Then classify every unresolved item so implementation is never blocked by something that is not actually blocking:
+
+| Classification | Meaning | Effect on `implement` |
+| :--- | :--- | :--- |
+| **Blocking question** | Implementation cannot proceed without an answer | Hard stop — route back to plan/grill |
+| **Deferred / open point** | Known, deliberately out of scope for this plan, to be revisited later | No effect — implement executes around it and must not raise it |
+
+If you are unsure whether an item blocks, ask the developer in Step 4.8 rather than guessing. Recording a deferred idea as a blocking question stalls implementation for no reason; recording a real blocker as deferred ships broken code.
+
+#### Step 4.8 — Mandatory Interactive Gate (Ask the Developer)
+Before locking the plan, present **only the critical edge cases and business-critical test cases** that need the developer's attention — omit generic/boilerplate cases (standard happy paths, routine type/null validation) from the prompt, while keeping the full matrix in the plan document. Also present the success criteria, the phase breakdown, and the blocking/deferred split:
 
 ```text
 Here are the critical business & edge test cases for review (plus <N> standard cases in the full matrix) and the definition of done:
@@ -164,10 +187,22 @@ Success criteria:
 - AC-1: <observable outcome> — verified by <command/observation>
 - ...
 
+Phases (implement runs one per session):
+- Phase 1 — <name>: Task 1, Task 2 — checkpoint: <command>
+- Phase 2 — <name>: Task 3 — checkpoint: <command>
+
+Blocking questions (must be empty before implement):
+- None | <question>
+
+Deferred / open points (implement will not stop for these):
+- <item> — <why it does not block>
+
 Plan ready when <readiness checks pass>; change successful when all AC are met and all TC pass with verification green.
 
-Do these critical cases and success criteria cover everything, or would you like to add, remove, or adjust any?
+Do these critical cases, success criteria, phases, and the blocking/deferred split look right, or would you like to add, remove, or adjust any?
 ```
+
+This is the **last stage where questions are asked**. Anything left unresolved here becomes a blocking question; everything else must be classified as deferred so `implement` can run without discussion.
 
 Incorporate the feedback and record confirmation under `## Testing strategy & Developer Sign-Off` and `## Success criteria`.
 
@@ -190,6 +225,10 @@ Run this checklist against the written plan. If any item fails, fix the plan bef
 - [ ] Out-of-scope is explicit, not implied
 - [ ] No unresolved grill dependency is silently guessed
 - [ ] Complexity tier matches plan length (Simple ≠ 3 pages)
+- [ ] Every task belongs to exactly one phase, and no phase depends on a later phase
+- [ ] Every phase is session-sized and names the check that proves it is done
+- [ ] `## Blocking questions` is empty, and every unresolved item sits in `## Deferred / open points` with a reason it does not block
+- [ ] `## Progress log` and `## Deviations` sections exist and are initialized
 
 If a task depends on a grill question that was never answered, stop and route back to grill-me-all-at-once with that one question — do not fill it in yourself.
 
@@ -221,8 +260,9 @@ If a task depends on a grill question that was never answered, stop and route ba
 **Plan ready to implement when:**
 - [ ] All four inputs are recorded with their sources
 - [ ] Every task has exact paths, TC IDs, and a verification step
+- [ ] Every task belongs to exactly one phase, and every phase is session-sized
 - [ ] Every AC names the check that proves it
-- [ ] Developer sign-off is recorded and no open questions remain
+- [ ] Developer sign-off is recorded and `## Blocking questions` is empty
 
 **Change successful when:**
 
@@ -239,9 +279,26 @@ All AC are met, all TC pass, verification commands are green, out-of-scope is un
 | Modify | ... | ... |
 | Delete | ... | ... |
 
+## Phases
+
+> `implement` executes one phase per run and stops at the boundary. Each phase must be independently implementable, independently verifiable, and small enough to fit one agent session.
+
+### Phase 1 — [Name]
+**Goal:** [what is true when this phase is done]  
+**Tasks:** Task 1, Task 2  
+**Checkpoint:** `command` → expected result  
+**Depends on:** none
+
+### Phase 2 — [Name]
+**Goal:** ...  
+**Tasks:** Task 3  
+**Checkpoint:** `command` → expected result  
+**Depends on:** Phase 1
+
 ## Tasks
 
 ### Task 1: [Component]
+**Phase:** 1  
 **Skill:** [existing skill name, or "none"]  
 **Test cases:** TC-1, TC-4  
 **Files:**
@@ -252,7 +309,7 @@ All AC are met, all TC pass, verification commands are green, out-of-scope is un
 - [ ] Step 1: [single action, 2–5 min]  
       Verify: `command` → expected result  
 - [ ] Step 2: ...  
-- [ ] Step 3: Commit — `git commit -m "..."`  
+- [ ] Step 3: Stage for review — `git add <files>` (commit only if the developer explicitly asks)
 
 ### Task 2: ...
 
@@ -280,8 +337,27 @@ All AC are met, all TC pass, verification commands are green, out-of-scope is un
 |---|---|
 | ... | ... |
 
-## Open questions
-- [ ] None — every dependency is settled. *(If not none, stop and route back.)*
+## Blocking questions
+> Implementation cannot start while anything is listed here. Every entry must be resolved and removed before handoff.
+- [ ] None — every dependency is settled.
+
+## Deferred / open points (non-blocking)
+> Known items deliberately left out of this plan. `implement` must execute around these and must never stop to ask about them.
+| # | Item | Why it does not block | Revisit when |
+|---|---|---|---|
+| O1 | ... | ... | ... |
+
+## Progress log
+> Written by `implement` at the end of every run. A fresh session resumes from this table alone.
+| Phase | Status | Date | Verification result |
+|---|---|---|---|
+| Phase 1 — [Name] | not started | — | — |
+
+## Deviations
+> Appended by `implement` whenever the code differs from the plan. Never edit the plan silently.
+| # | Phase | Planned | Actual | Why |
+|---|---|---|---|---|
+| — | — | — | — | — |
 ```
 
 ---
@@ -298,10 +374,15 @@ All AC are met, all TC pass, verification commands are green, out-of-scope is un
 - **Editing source**. This skill is read-only except for the plan document.
 - **Silently resolving contradictions**. If grill answers conflict with the code or with each other, surface it — do not pick a side quietly.
 - **Over-planning a simple change**. Calibrate to the complexity tier.
+- **One unphased task list for a multi-file change**. Without phases, `implement` builds everything in one session, exhausts the budget, and leaves no resume point.
+- **Recording a deferred idea as a blocking question**. It stalls implementation for something the plan already decided not to build.
+- **Recording a real blocker as a deferred point**. It ships broken code instead of asking the one question that mattered.
+- **Omitting the progress log or deviations sections**. `implement` writes to them; if they are missing from the template, resumability and auditability are lost.
 
 ## Handoff
 After saving and self-review, tell the user the plan path and offer execution:
 - Point to the plan's test case matrix and success criteria as the contract for "done".
-- If an execution skill exists in `skills/` (e.g., `implement`), name it.
-- If not, recommend human review of the plan before implementation, then execute task-by-task with the plan open.
+- State the phase list and confirm that `## Blocking questions` is empty — implementation may start.
+- If an execution skill exists in `skills/` (e.g., `implement`), name it and note that it executes **one phase per run**, stages changes for review, and resumes from the plan's progress log.
+- If not, recommend human review of the plan before implementation, then execute phase by phase with the plan open.
 - Do not invoke `implement` or begin implementation; wait for an explicit request.
