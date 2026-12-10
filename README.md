@@ -27,10 +27,11 @@ npx skills add akshith2k4/LinenGrass-Skills --copy -y
 
 ### Telemetry Hook (Optional)
 
-To also enable per-turn telemetry across Antigravity, Claude Code, and Codex, install the hook CLI globally (it automatically wires your installed harness hook configs):
+To also enable per-turn telemetry across Antigravity, Claude Code, and Codex, install the hook CLI globally, then wire it into your installed harness configs with `lg-telemetry init` (the package ships no install scripts, so a broken npm script shell on Windows can no longer roll back the install):
 
 ```bash
 npm i -g linengrass-telemetry-hook
+lg-telemetry init
 ```
 
 ### Advanced Options
