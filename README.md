@@ -27,11 +27,46 @@ npx skills add akshith2k4/LinenGrass-Skills --copy -y
 
 ### Telemetry Hook (Optional)
 
-To also enable per-turn telemetry across Antigravity, Claude Code, and Codex, install the hook CLI globally (it automatically wires your installed harness hook configs):
+To also enable per-turn telemetry across Antigravity, Claude Code, and Codex, install the hook CLI globally, then wire it into your installed harness configs with `lg-telemetry init` (the package ships no install scripts, so a broken npm script shell on Windows can no longer roll back the install).
+
+**Prerequisite:** Node.js 20 or newer — check with `node --version`.
+
+#### macOS / Linux
 
 ```bash
 npm i -g linengrass-telemetry-hook
+lg-telemetry init
 ```
+
+`lg-telemetry: command not found`? npm's global bin folder is not on your PATH:
+
+```bash
+echo 'export PATH="$(npm prefix -g)/bin:$PATH"' >> ~/.zshrc   # bash users: ~/.bashrc
+source ~/.zshrc
+```
+
+#### Windows (PowerShell)
+
+```powershell
+npm i -g linengrass-telemetry-hook
+lg-telemetry init
+```
+
+Two common Windows snags:
+
+- **`running scripts is disabled on this system`** — PowerShell is blocking the `.ps1` shim. Run `lg-telemetry.cmd init` instead (the `.cmd` shim bypasses the execution policy).
+- **`lg-telemetry` is not recognized** — npm's global folder is missing from PATH. Add `%APPDATA%\npm` to your user PATH, then open a new terminal.
+
+#### Verify
+
+```bash
+lg-telemetry --version                       # 1.1.0
+echo '{"hookEventName":"Stop"}' | lg-telemetry   # prints {}
+```
+
+Restart your harness after `init` so it picks up the new hooks. Codex additionally needs `codex_hooks = true` under `[features]` in `~/.codex/config.toml`.
+
+That is all — there is nothing else to set up. `lg-telemetry init` on its own is enough.
 
 ### Advanced Options
 
@@ -121,10 +156,9 @@ Per-turn agent telemetry is also available as a standalone, dependency-free Node
 
 - Package: `linengrass-telemetry-hook` (standalone npm package, maintained separately outside this repo)
 - Binary: `lg-telemetry`
-- Install: `npm i -g linengrass-telemetry-hook`
-- Config: `~/.config/lg-telemetry.json` (ingest URL + API key)
+- Install: `npm i -g linengrass-telemetry-hook`, then `lg-telemetry init` — see [macOS / Linux and Windows steps](#telemetry-hook-optional)
 
-It replaces [`scripts/telemetry_hook.py`](https://github.com/akshith2k4/LinenGrass-Skills/blob/main/scripts/telemetry_hook.py) and records wall time, token usage, tool calls, skills used and the assistant answer per turn.
+It replaces the old `scripts/telemetry_hook.py` and records wall time, token usage, tool calls, skills used, the user prompt and the assistant answer per turn. The full prompt and answer are sent to the ingest, which keeps them in object storage and stores only short previews in Postgres — treat that data as sensitive.
 
 ---
 

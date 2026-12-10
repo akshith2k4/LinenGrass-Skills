@@ -30,8 +30,6 @@ Within a phase, this skill still rejects the incremental loop of "small change �
 
 Test integrity is non-negotiable: a test that was weakened, skipped, or mocked into passing is a failed implementation, not a successful one.
 
-Announce at start: "I'm using the implement skill. Resuming at Phase <N> of <plan path>, implementing that phase, verifying it, then staging it for review."
-
 ## Execution Only — No Discussion
 
 This is the rule that separates implement from every other stage. Discussion happened in `grill-me-all-at-once` and `plan`. It does not happen here.
@@ -367,27 +365,6 @@ If you cannot fill every section from evidence, the phase is not done. Do not re
 
 - The plan is the spec, so implementation is largely mechanical. Run this skill on a low-cost model by default and escalate to a stronger model only when a phase fails verification for a reason the plan does not explain, or when the plan is genuinely ambiguous.
 - One phase per session. If a phase will not fit in the remaining budget, stop at the phase boundary, mark it `in progress` in the progress log, and say so — do not silently continue into the next phase.
-
-## Anti-Patterns
-
-- **Re-opening settled decisions**. The plan is binding. Deferred and out-of-scope items are not blockers.
-- **Turning implement into a discussion**. If you are asking a design question, you are in the wrong stage — route back to plan.
-- **Implementing the whole plan in one run**. One phase per run, hard stop at the boundary.
-- **Starting the next phase without being asked**. The developer reviews first.
-- **Committing instead of staging**. A clean working tree hides the diff the developer needs.
-- **Editing before branching**. The first Write/Edit must happen on the new branch.
-- **Branching from a dirty tree**. Unrelated work is stashed or committed first, and the previous phase is committed before the next one starts.
-- **Skipping the baseline**. A green baseline is how you prove you did not break anything.
-- **Testing task-by-task**. Run behavioral suites once after the phase's implementation is complete. Per-task testing rewards fragile patches.
-- **Minimal satisfying patches**. Implement the best, complete version the plan describes.
-- **Committing per task / committing untested code**. Stage only after the phase is green.
-- **Running tests without the approved scope**. Use the plan's signed-off scope; ask only when it is missing.
-- **Cheating on tests**. See Stage 5. There is no "just this once".
-- **Silently deviating from the plan**. Append a `## Deviations` note and tell the developer.
-- **`git add -A`**. Stage specific files; do not sweep in unrelated changes.
-- **Leaving TODOs / placeholders / stubs**. If it is in the plan, it is implemented fully.
-- **Declaring done with a red, skipped, or un-run test**. Every failure is either fixed or explicitly escalated.
-- **Reporting in prose**. The fixed report format is mandatory.
 
 ## Handoff
 
