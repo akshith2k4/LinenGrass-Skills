@@ -88,6 +88,7 @@ The understanding brief is a snapshot; the code may have moved. Re-verify every 
 - Grep for the symbols and patterns the change will touch
 - `git log --follow <file>` for files whose history explains constraints
 - Confirm that every "modify" target still exists at the stated path
+- Check the target module and touched files against [coding-standards.md](./references/coding-standards.md) (module isolation, Controller/Service/Domain/Repository layering, single responsibility, and naming) and assess the blast radius of any existing violations
 
 **Do not:**
 - Trust remembered line numbers without re-reading
@@ -99,7 +100,11 @@ If a fact contradicts the understanding brief, surface the contradiction and upd
 Design before decomposing. Lock down the shape of the change so tasks fall out naturally rather than being invented ad hoc.
 
 #### Step 4.1 — File structure first
-Map every file to be created, modified, or deleted, and give each one a single responsibility:
+Map every file to be created, modified, or deleted, and give each one a single responsibility following [coding-standards.md](./references/coding-standards.md):
+
+- **Module scope:** Keep changes confined to the target module; do not modify other modules unless an API interface change is explicitly required.
+- **Layering & naming:** Assign each file to its proper layer (Controller, Service, Domain, Repository) with a single responsibility, and do not rename existing methods or variables unless they violate coding standards.
+- **Blast-radius rule:** For existing standards violations in scope, fold **small blast-radius** cleanups directly into the plan. For **large blast-radius** violations, do **not** plan a sweeping refactor unilaterally — prepare **2–3 scoped options** (Minor / Medium / Full) for Step 4.8 and **only include coding-standards cleanup changes based on the user's explicit selection**.
 
 | Action | Path | Responsibility |
 | :--- | :--- | :--- |
@@ -172,7 +177,7 @@ Then classify every unresolved item so implementation is never blocked by someth
 If you are unsure whether an item blocks, ask the developer in Step 4.8 rather than guessing. Recording a deferred idea as a blocking question stalls implementation for no reason; recording a real blocker as deferred ships broken code.
 
 #### Step 4.8 — Mandatory Interactive Gate (Ask the Developer)
-Before locking the plan, present **only the critical edge cases and business-critical test cases** that need the developer's attention — omit generic/boilerplate cases (standard happy paths, routine type/null validation) from the prompt, while keeping the full matrix in the plan document. Also present the success criteria, the phase breakdown, and the blocking/deferred split:
+Before locking the plan, present **only the critical edge cases and business-critical test cases** that need the developer's attention — omit generic/boilerplate cases (standard happy paths, routine type/null validation) from the prompt, while keeping the full matrix in the plan document. Also present the success criteria, the phase breakdown, the blocking/deferred split, and — **whenever large blast-radius violations of [coding-standards.md](./references/coding-standards.md) were found** — the 2–3 refactoring scope options so only the user-approved coding-standards changes are included in the plan:
 
 ```text
 Here are the critical business & edge test cases for review (plus <N> standard cases in the full matrix) and the definition of done:
@@ -194,6 +199,11 @@ Blocking questions (must be empty before implement):
 
 Deferred / open points (implement will not stop for these):
 - <item> — <why it does not block>
+
+Coding-standards refactoring scope (include only if large blast-radius violations exist):
+- Minor (Minimal): <change only what is strictly required for the task>
+- Medium (Incremental — recommended when bandwidth is limited): <targeted standards fixes in the touched area>
+- Full (Complete): <bring the entire module into full compliance>
 
 Plan ready when <readiness checks pass>; change successful when all AC are met and all TC pass with verification green.
 
@@ -227,6 +237,7 @@ Run this checklist against the written plan. If any item fails, fix the plan bef
 - [ ] Every phase is session-sized and names the check that proves it is done
 - [ ] `## Blocking questions` is empty, and every unresolved item sits in `## Deferred / open points` with a reason it does not block
 - [ ] `## Progress log` and `## Deviations` sections exist and are initialized
+- [ ] Plan complies with [coding-standards.md](./references/coding-standards.md) (module-scoped, single-responsibility layers, and any coding-standards refactoring reflects only the user's approved scope)
 
 If a task depends on a grill question that was never answered, stop and route back to grill-me-all-at-once with that one question — do not fill it in yourself.
 
