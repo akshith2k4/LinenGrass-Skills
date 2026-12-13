@@ -104,7 +104,13 @@ Map every file to be created, modified, or deleted, and give each one a single r
 
 - **Module scope:** Keep changes confined to the target module; do not modify other modules unless an API interface change is explicitly required.
 - **Layering & naming:** Assign each file to its proper layer (Controller, Service, Domain, Repository) with a single responsibility, and do not rename existing methods or variables unless they violate coding standards.
-- **Blast-radius rule:** For existing standards violations in scope, fold **small blast-radius** cleanups directly into the plan. For **large blast-radius** violations, do **not** plan a sweeping refactor unilaterally — prepare **2–3 scoped options** (Minor / Medium / Full) for Step 4.8 and **only include coding-standards cleanup changes based on the user's explicit selection**.
+- **Blast radius & incremental refactoring:** When existing code in the target module violates [coding-standards.md](./references/coding-standards.md), evaluate the **blast radius** (the scope and risk of the cleanup) before planning changes:
+  - **Small blast radius:** Low-risk, localized cleanups within the immediate code being modified can be folded directly into the plan.
+  - **Large blast radius:** Do **not** silently plan a sweeping refactor. Surface the issue in Step 4.8 and present the user with **2–3 scoped options** so only the coding-standards cleanup changes the user selects are included in the plan:
+    1. **Minor (Minimal Scope):** Change only what is strictly required for the current task; leave surrounding legacy code untouched.
+    2. **Medium (Incremental Alignment):** Apply targeted standards fixes to the touched area without a full module rewrite *(practical default when bandwidth is limited)*.
+    3. **Full (Complete Cleanup):** Refactor the entire module to bring it into full compliance with these standards.
+  - **Progressive improvement principle:** Because teams rarely have bandwidth for full rewrites on every task, favor small or medium incremental improvements so existing modules steadily converge toward full compliance over successive changes without unnecessary risk or delivery delays.
 
 | Action | Path | Responsibility |
 | :--- | :--- | :--- |
