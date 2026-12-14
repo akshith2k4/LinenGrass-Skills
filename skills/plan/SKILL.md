@@ -88,7 +88,7 @@ The understanding brief is a snapshot; the code may have moved. Re-verify every 
 - Grep for the symbols and patterns the change will touch
 - `git log --follow <file>` for files whose history explains constraints
 - Confirm that every "modify" target still exists at the stated path
-- Check the target module and touched files against [coding-standards.md](./references/coding-standards.md) (module isolation, Controller/Service/Domain/Repository layering, single responsibility, and naming) and assess the blast radius of any existing violations
+- Read [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md) before proposing technical solutions, file-level changes, or implementation phases; inspect the relevant existing code to identify affected modules, architectural layers (Controller, Service, Repository, Domain), and any existing architectural violations relevant to the task
 
 **Do not:**
 - Trust remembered line numbers without re-reading
@@ -100,17 +100,11 @@ If a fact contradicts the understanding brief, surface the contradiction and upd
 Design before decomposing. Lock down the shape of the change so tasks fall out naturally rather than being invented ad hoc.
 
 #### Step 4.1 — File structure first
-Map every file to be created, modified, or deleted, and give each one a single responsibility following [coding-standards.md](./references/coding-standards.md):
+Map every file to be created, modified, or deleted, and give each one a single responsibility following [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md):
 
-- **Module scope:** Keep changes confined to the target module; do not modify other modules unless an API interface change is explicitly required.
-- **Layering & naming:** Assign each file to its proper layer (Controller, Service, Domain, Repository) with a single responsibility, and do not rename existing methods or variables unless they violate coding standards.
-- **Blast radius & incremental refactoring:** When existing code in the target module violates [coding-standards.md](./references/coding-standards.md), evaluate the **blast radius** (the scope and risk of the cleanup) before planning changes:
-  - **Small blast radius:** Low-risk, localized cleanups within the immediate code being modified can be folded directly into the plan.
-  - **Large blast radius:** Do **not** silently plan a sweeping refactor. Surface the issue in Step 4.8 and present the user with **2–3 scoped options** so only the coding-standards cleanup changes the user selects are included in the plan:
-    1. **Minor (Minimal Scope):** Change only what is strictly required for the current task; leave surrounding legacy code untouched.
-    2. **Medium (Incremental Alignment):** Apply targeted standards fixes to the touched area without a full module rewrite *(practical default when bandwidth is limited)*.
-    3. **Full (Complete Cleanup):** Refactor the entire module to bring it into full compliance with these standards.
-  - **Progressive improvement principle:** Because teams rarely have bandwidth for full rewrites on every task, favor small or medium incremental improvements so existing modules steadily converge toward full compliance over successive changes without unnecessary risk or delivery delays.
+- **Module & layer alignment:** Identify affected modules, interface APIs, and layer responsibilities (Controller, Service, Repository, Domain). Keep Controller request/response objects within the Controller/Service boundary (use Mapper classes), reuse existing Domain/Repository functionality, and keep files and methods focused on a single responsibility with contextual naming.
+- **Incremental architectural evolution:** Follow the intended architecture for new functionality and make small, safe architectural improvements within the touched scope, while **not** forcing complete refactoring of unrelated legacy code. Minimize change surface and regression risk.
+- **Decision ownership:** Make routine implementation decisions independently using the guidelines and existing codebase. Only seek developer approval (with alternatives, trade-offs, and a recommendation) for consequential architectural decisions (new boundary/microservice, module ownership change, shared interface/contract change, significant cross-module refactoring, or conflict with an established decision).
 
 | Action | Path | Responsibility |
 | :--- | :--- | :--- |
@@ -183,7 +177,7 @@ Then classify every unresolved item so implementation is never blocked by someth
 If you are unsure whether an item blocks, ask the developer in Step 4.8 rather than guessing. Recording a deferred idea as a blocking question stalls implementation for no reason; recording a real blocker as deferred ships broken code.
 
 #### Step 4.8 — Mandatory Interactive Gate (Ask the Developer)
-Before locking the plan, present **only the critical edge cases and business-critical test cases** that need the developer's attention — omit generic/boilerplate cases (standard happy paths, routine type/null validation) from the prompt, while keeping the full matrix in the plan document. Also present the success criteria, the phase breakdown, the blocking/deferred split, and — **whenever large blast-radius violations of [coding-standards.md](./references/coding-standards.md) were found** — the 2–3 refactoring scope options so only the user-approved coding-standards changes are included in the plan:
+Before locking the plan, present **only the critical edge cases and business-critical test cases** that need the developer's attention — omit generic/boilerplate cases (standard happy paths, routine type/null validation) from the prompt, while keeping the full matrix in the plan document. Also present the success criteria, the phase breakdown, and the blocking/deferred split:
 
 ```text
 Here are the critical business & edge test cases for review (plus <N> standard cases in the full matrix) and the definition of done:
@@ -205,11 +199,6 @@ Blocking questions (must be empty before implement):
 
 Deferred / open points (implement will not stop for these):
 - <item> — <why it does not block>
-
-Coding-standards refactoring scope (include only if large blast-radius violations exist):
-- Minor (Minimal): <change only what is strictly required for the task>
-- Medium (Incremental — recommended when bandwidth is limited): <targeted standards fixes in the touched area>
-- Full (Complete): <bring the entire module into full compliance>
 
 Plan ready when <readiness checks pass>; change successful when all AC are met and all TC pass with verification green.
 
@@ -243,7 +232,7 @@ Run this checklist against the written plan. If any item fails, fix the plan bef
 - [ ] Every phase is session-sized and names the check that proves it is done
 - [ ] `## Blocking questions` is empty, and every unresolved item sits in `## Deferred / open points` with a reason it does not block
 - [ ] `## Progress log` and `## Deviations` sections exist and are initialized
-- [ ] Plan complies with [coding-standards.md](./references/coding-standards.md) (module-scoped, single-responsibility layers, and any coding-standards refactoring reflects only the user's approved scope)
+- [ ] Plan complies with [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md) (module/layer boundaries, incremental evolution, decision ownership, and explicit split between feature changes, small included improvements, and deferred legacy violations)
 
 If a task depends on a grill question that was never answered, stop and route back to grill-me-all-at-once with that one question — do not fill it in yourself.
 
@@ -286,6 +275,15 @@ If a task depends on a grill question that was never answered, stop and route ba
 | AC-1 | [observable, binary outcome] | `command` → expected result |
 
 All AC are met, all TC pass, verification commands are green, out-of-scope is untouched, and there are no regressions. If a criterion fails, change the code — never the criterion.
+
+## Engineering design
+- **Affected modules & layers:** [modules, interface APIs, and Controller / Service / Domain / Repository layers]
+- **Data/object flow & reuse:** [Mapper considerations, Domain/Repository reuse]
+- **Scope split:**
+  - *Feature changes:* [changes required for the feature]
+  - *Included architectural improvements:* [small improvements in scope, or "None"]
+  - *Deliberately deferred:* [existing violations intentionally left unchanged]
+- **Consequential decisions for approval:** [alternatives/trade-offs/recommendation, or "None"]
 
 ## File map
 | Action | Path | Responsibility |
