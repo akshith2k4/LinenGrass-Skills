@@ -1,6 +1,6 @@
 ---
 name: grill-me-all-at-once
-description: Use when you want a plan, design, or decision stress-tested in a single pass. Presents the entire questionnaire upfront — every question, every recommended answer — rather than asking one round at a time. Use when you prefer batch answers over interactive back-and-forth, or when async review is needed.
+description: Use to stress-test requirements, user flows, or designs in one pass. Drafts the end-to-end user flow, asks step-level options upfront, and outputs a final user flow and decisions table.
 disable-model-invocation: true
 metadata:
   author: LinenGrass
@@ -19,64 +19,86 @@ This variant removes the rounds. It maps the full design tree, then presents eve
 
 ## The Process
 
-### Step 1 — Map the Design Tree
-Identify every decision that hangs off the plan, not just the first layer. A decision is a question whose answer changes what gets built, how it is built, or what is explicitly out of scope.
+### Step 1 — Answer Facts Yourself
+Before drafting the flow or writing a single question, inspect `docs/understanding/<area>.md` (if present), `docs/linengrass-business-context-operating-model-v1.1.md` (if present), and the repo (via sub-agents or tools) to resolve every fact you might need — existing flows, codebase patterns, config, dependencies, and prior art. Never ask the developer for something you can look up. The original skill states this directly: "Finding facts is your job, never the user's". Carry that rule forward.
 
-Group the questions into sections so the questionnaire is navigable:
+### Step 2 — Design the Draft User / Operational Flow
+Before jumping into technical questions, think like a Product Manager and map the end-to-end **User / Operational Flow** step by step — **even when the task is backend-only** (for backend tasks, trace the operational/actor journey across triggers, APIs, state transitions, logistics, and downstream effects):
 
+1. **Start / Trigger:** How does the flow begin and who initiates it?
+2. **Onboarding / Setup:** What prerequisites, accounts, agreements, or configuration must exist before the flow can run?
+3. **Core Step-by-Step Journey:** What does each actor do next at each stage (requests, validations, logistics/ops handoffs, processing, notifications, completion, billing/settlement)?
+4. **Exceptions & Exit Paths:** Cancellations, retries, discrepancies, timeouts, or manual overrides.
+
+Apply the **Suggest vs. Ask rule** at every step:
+- **Step is clear** from business context or existing code → **suggest the default behavior** directly in the draft flow (mark `[Proposed default]`) so the developer can confirm or override without answering a separate question.
+- **Step has multiple viable options or ambiguity** → mark `[Decision needed → Q<N>]` on that step and turn it into a question in Step 3.
+- **Separable / optional steps** → note where a step could be skipped for now and deferred (`Deferred`), so the developer can trim initial scope cleanly.
+
+*(Skip the draft flow only for pure internal refactors or bug fixes with zero actor/operational behavior change; state "No user/operational flow change" in one line and proceed to Step 3.)*
+
+### Step 3 — Map the Design Tree & Write the Full Questionnaire
+Identify every decision that hangs off the flow and plan, not just the first layer. A decision is a question whose answer changes how the User Flow works, what gets built, how it is built, or what is explicitly out of scope.
+
+Group the questions into sections so the questionnaire is navigable, starting from the User Flow before moving to technical details:
+
+- **User Flow & Step Options** — ambiguous flow steps, onboarding prerequisites, actor handoffs, logistics/ops variations, and steps that could be skipped/deferred for later
 - **Goal & Scope** — what problem, what success looks like, what is excluded
 - **Constraints** — deadlines, budgets, compliance, team capacity
-- **Technical Approach** — architecture, data model, integrations, failure modes
+- **Technical Approach** — architecture, data model, integrations, failure modes (derived from the flow)
 - **Risks & Trade-offs** — what could go wrong, what is acceptable
 - **Edge Cases** — what happens at boundaries, under load, on error
 
-### Step 2 — Answer Facts Yourself
-Before writing a single question, dispatch sub-agents or use tools to resolve every fact the questionnaire might need (codebase patterns, existing config, dependency versions, prior art). Never ask the developer for something you can look up. The original skill states this directly: "Finding facts is your job, never the user's". Carry that rule forward.
-
-### Step 3 — Write the Full Questionnaire
-For every question in the tree, produce one numbered entry with four fields:
+For every question in the tree, produce one numbered entry with four fields (tag flow-step questions with the step they belong to):
 
 | Field | Content |
 | :--- | :--- |
-| **Question** | One clear decision to be made |
-| **Recommended answer** | Your default, grounded in what you found in Step 2 |
-| **Why this matters** | One line on what changes based on the answer |
+| **Question** | One clear decision to be made (include `[Flow Step N]` if tied to a flow step) |
+| **Recommended answer** | Your default, grounded in what you found in Step 1 |
+| **Why this matters** | One line on what changes in the flow or build based on the answer |
 | **Depends on** | The question number(s) whose answers could change this one — or none |
 
 Format each entry like this:
 
-❓ **Q1** — [Goal] What is the single most important outcome for this change?  
-   ➡ Recommended: [answer]  
-   🔗 Why: Determines whether we optimize for speed or correctness.  
+❓ **Q1** — [Flow Step 2: Onboarding] Should guest laundry be enabled per hotel agreement or globally for all active properties?  
+   ➡ Recommended: Enabled per hotel agreement (matches existing service-line onboarding).  
+   🔗 Why: Determines whether onboarding setup and eligibility checks are needed before orders start.  
    🧩 Depends on: none  
 
 ❓ **Q4** — [Technical] Should this be a new service or a module in the existing API?  
-   ➡ Recommended: [answer]  
+   ➡ Recommended: Module in the existing API.  
    🔗 Why: Changes deployment, ownership, and rollback strategy.  
    🧩 Depends on: Q1, Q2  
 
-### Step 4 — Present Everything in One Message
-Output the complete questionnaire in a single response, organized by section. Do not wait for answers between sections or questions.
+### Step 4 — Present Draft Flow and Questionnaire in One Message
+Output **both** the **Draft End-to-End User Flow** and the **complete questionnaire** in a single response, organized by section. Do not wait for answers between steps, sections, or questions.
 
 At the top, include a short instruction block:
 
 ```text
-Answer as many as you can in one reply. For any question marked
-"Depends on", you can either answer it conditionally
-("if Q2 is X, then Y") or leave it blank and I will follow up
-only on what is still unresolved. Reply "use recommended" for
-any question where my default is fine.
+Review the Draft User Flow below (proposed defaults are marked; reply to
+override any step or say "skip Step X for now" to defer it). Then answer
+as many questions as you can in one reply. For any question marked
+"Depends on", you can either answer it conditionally ("if Q2 is X, then Y")
+or leave it blank and I will follow up only on what is still unresolved.
+Reply "use recommended" for any question where my default is fine.
 ```
 
 ### Step 5 — Resolve in One Follow-Up
 After the developer replies:
 
 1. **Check for dependency conflicts**. If an answer to Q1 contradicts an answer to Q4 that was marked "Depends on: Q1", flag it explicitly and ask only that one clarification.
-2. **Fill gaps with recommendations**. If the developer said "use recommended" or left a non-dependent question blank, lock in the recommended answer and state that you did so.
-3. **Ask only the genuinely blocked questions**. These are the questions the developer could not answer because their prerequisite was itself unanswered. This should be a short list — if it is long, the questionnaire was poorly scoped, not the developer's fault.
+2. **Fill gaps with recommendations**. If the developer said "use recommended" or left a non-dependent question blank, lock in the recommended answer (and any unchallenged proposed flow defaults) and state that you did so.
+3. **Capture skipped flow steps**. If the developer chose to skip any flow steps for now, mark them `Deferred` in both the Final User Flow and the decisions table.
+4. **Ask only the genuinely blocked questions**. These are the questions the developer could not answer because their prerequisite was itself unanswered. This should be a short list — if it is long, the questionnaire was poorly scoped, not the developer's fault.
 
 ### Step 6 — Confirm Shared Understanding
-Restate the settled decisions as a compact table (Question → Decision → Source: user / recommended / derived → Status) and ask the developer to confirm. The original skill's completion rule still applies: do not act until the user confirms shared understanding. Once confirmed, stop — the decisions table feeds `plan`, it is not permission to implement.
+Restate **both** artifacts and ask the developer to confirm:
+
+1. **Final User Flow** — the complete, numbered end-to-end flow reflecting all settled decisions (trigger/start → onboarding → step-by-step actor & logistics journey → completion/billing → key exceptions), with each step explicitly labeled **In Scope** or **Deferred (skipped for now)**.
+2. **Settled Decisions Table** — compact table (`Question → Decision → Source: user / recommended / derived → Status`).
+
+The original skill's completion rule still applies: do not act until the user confirms shared understanding. Once confirmed, stop — the Final User Flow and decisions table feed `plan`, they are not permission to implement.
 
 Every row must carry a **status** so `plan` never has to guess what blocks implementation:
 
@@ -89,10 +111,10 @@ Every row must carry a **status** so `plan` never has to guess what blocks imple
 Deferred is not a dumping ground. If an unanswered question changes what gets built, it is Blocking. Only classify an item as Deferred when the developer explicitly says it can wait.
 
 ## Handoff
-After the developer confirms the decisions table:
-1. Record the final table (Question → Decision → Source → Status) in the response.
+After the developer confirms the Final User Flow and decisions table:
+1. Record the **Final User Flow** (with In Scope vs. Deferred steps) and the **Decisions Table** (`Question → Decision → Source → Status`) in the response.
 2. Stop. Do not create a branch, edit source, run implementation commands, or invoke the implement skill.
-3. State that the next step is the `plan` skill, which turns these decisions into a phased plan document. Implementation begins only after that plan exists and the developer explicitly asks to execute it — and `implement` executes it one phase at a time, without discussion. This is why every question must be settled or explicitly deferred here.
+3. State that the next step is the `plan` skill (preceded by `entity-domain-design` when backend domain modeling is required), which turns the confirmed User Flow and decisions into a phased plan document. Implementation begins only after that plan exists and the developer explicitly asks to execute it — and `implement` executes it one phase at a time, without discussion. This is why every flow step and question must be settled or explicitly deferred here.
 
 ## When This Variant Is the Wrong Choice
 The original round-based skill exists for a reason: questions whose prerequisites are unsettled are hard to answer well in a vacuum. Use this variant when:

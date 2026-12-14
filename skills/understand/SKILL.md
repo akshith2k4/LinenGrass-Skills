@@ -1,6 +1,6 @@
 ---
 name: understand
-description: Use when starting work on an unfamiliar Linengrass codebase area, onboarding to a new module, or before planning a change to a system you have not worked in before. Scans docs and code to build context, and asks the developer only for business context that is absent from both.
+description: Use when starting on an unfamiliar Linengrass module or before planning a change. Scans docs and code for business context and current user/operational flows, asking only for gaps.
 allowed-tools: "Read Grep Glob Bash(git:, ls:, find:*)"
 metadata:
   author: LinenGrass
@@ -44,6 +44,7 @@ Also check for a `docs/` folder at the repo root, and any `CONTEXT.md`, `BUSINES
 #### Step 1.2 — Read and extract
 For each doc found, extract only what is relevant to the target area:
 - Domain vocabulary and business rules
+- Actors, entry points, and end-to-end operational or user flows (how a flow starts, onboarding/setup, handoffs, completion)
 - Architectural decisions and their rationale
 - Known constraints, edge cases, and non-goals
 - Integration contracts and external dependencies
@@ -80,7 +81,13 @@ Look for:
 - Comments that explain why, not what
 - Test names and assertions that describe business expectations
 
-#### Step 2.3 — Resolve your Phase 1 questions against the code
+#### Step 2.3 — Trace the current operational / user flow
+Trace how the workflow moves end to end across actors and modules (even for backend-only areas):
+- **Start & onboarding/setup:** What initiates the flow and what prerequisites or onboarding must exist first?
+- **Step-by-step sequence:** What happens at each stage (requests, validations, state changes, logistics/ops handoffs, settlement/billing, completion, exceptions)?
+- **For new features or capabilities:** If the requested flow does not exist in code yet, trace the adjacent existing flows and touchpoints it plugs into, and note where the new user flow starts and diverges. Do not invent or design the new flow here — `grill-me-all-at-once` designs and settles it.
+
+#### Step 2.4 — Resolve your Phase 1 questions against the code
 Go through the list of questions from Phase 1. For each, check whether the code answers it. Cross it off if it does. Keep the rest.
 
 ### Phase 3 — Ask the Developer for Missing Business Context
@@ -115,6 +122,11 @@ Write a concise brief to `docs/understanding/<area>.md`:
 ## Business rules discovered
 - [rule] — source: code `path:line` / doc `path`
 
+## Current operational / user flow
+1. [Actor / trigger] → [action / state] (source: code `path:line` / doc `path`)
+2. ...
+- **For new capabilities:** [existing entry points / adjacent flows this connects to, and where the proposed flow begins]
+
 ## Architecture and dependencies
 - Depends on: ...
 - Depended on by: ...
@@ -131,7 +143,7 @@ Keep the brief under ~150 lines. The goal is a working mental model, not an essa
 After saving the brief:
 1. Report the brief path and any open questions still awaiting the developer.
 2. Stop. This skill ends at the understanding brief — do not create a branch, edit source, or start implementing.
-3. State that the next step is `grill-me-all-at-once` to settle the open decisions, followed by `plan`. Do not invoke either automatically unless the developer asks.
+3. State that the next step is `grill-me-all-at-once` to design and settle the end-to-end User Flow and open decisions, followed by `plan`. Do not invoke either automatically unless the developer asks.
 
 ## Anti-Patterns
 - **Do not guess at business context**. If neither source answers a question, ask. Do not invent a rationale.
