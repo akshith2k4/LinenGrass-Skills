@@ -1,7 +1,7 @@
 {
   "name": "linengrass-skills",
   "version": "1.0.0",
-  "description": "Production-grade, four-stage AI agent engineering workflow suite for LinenGrass",
+  "description": "Production-grade, three-stage AI agent engineering workflow suite for LinenGrass",
   "keywords": [
     "agent-skills",
     "ai-agents",

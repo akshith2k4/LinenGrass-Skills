@@ -1,6 +1,6 @@
 ---
 name: entity-domain-design
-description: Use when designing modular business entities, lifecycles, relationships, or domain boundaries after business discovery and before technical design.
+description: Domain-modeling sub-skill invoked by plan when designing modular business entities, lifecycles, relationships, or domain boundaries for backend changes. Produces the approved domain model and mandatory Reality & Reuse Gate before plan locks tasks.
 metadata:
   author: LinenGrass
   tags:
@@ -15,12 +15,12 @@ metadata:
 
 Turn established business understanding into a coherent, modular, auditable, and evolvable domain model before generating database schemas or implementation plans.
 
-This skill sits between **Business Understanding / Domain Discovery** (Stage 1) and **Technical Design** (Stage 3). Consume Stage 1 output as the source of business context; if the context is incomplete or contradictory, surface the gap and ask focused questions rather than inventing business rules.
+This skill is a **sub-skill invoked by `plan`** (the builder/engineer stage) when a backend change adds or modifies entities, relationships, lifecycles, balances, or domain boundaries. Consume `docs/understanding/<area>.md` (business vocabulary, confirmed Final User Flow, Business Decisions Table) as the authoritative business context; if the context is incomplete or contradictory, surface the gap and ask focused questions rather than inventing business rules. Technical naming, reuse/extension analysis, and "build new" suggestions are not inherited from upstream — audit them against the codebase via the Reality & Reuse Gate.
 
 ## Prerequisites
 
-Available inputs — upstream **business rules, confirmed user flow, physical reality, and commercial boundaries** are authoritative; upstream **technical/entity naming or "build new" suggestions** are not:
-1. Business context document from Stage 1 (`docs/understanding/<area>.md`), the confirmed user flow/Reality map, and `docs/linengrass-business-context-operating-model-v1.1.md` (synced by `understand`). Treat those business inputs as authoritative, but treat any upstream technical/entity naming or "build new" suggestion as `Proposed`/`Open` and re-audit it against the actual codebase via the Reality & Reuse Gate.
+Available inputs — upstream **business rules, confirmed user flow, physical reality, and commercial boundaries** from `understand` are authoritative; upstream **technical/entity naming or "build new" suggestions** are not:
+1. Business context document from `understand` (`docs/understanding/<area>.md`), including business vocabulary and the confirmed Final User Flow/Reality map, plus `docs/linengrass-business-context-operating-model-v1.1.md` (synced by `understand`). Treat those business inputs as authoritative, but treat any upstream technical/entity naming or "build new" suggestion as `Proposed`/`Open` and re-audit it against the actual codebase via the Reality & Reuse Gate.
 2. Relevant domain/module descriptions, workflows, state transitions, and policies.
 3. Existing entity catalogue, relationship diagrams, and existing code/schemas. Inspect the **entire relevant lifecycle** before proposing new entities; prefer extending an existing concept or making a small reusable change over duplicating it. Build new only with written proof that reuse is not safe/possible.
 4. The specific feature or business change being designed.

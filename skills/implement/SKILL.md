@@ -32,7 +32,7 @@ Test integrity is non-negotiable: a test that was weakened, skipped, or mocked i
 
 ## Execution Only — No Discussion
 
-This is the rule that separates implement from every other stage. Discussion happened in `grill-me-all-at-once` and `plan`. It does not happen here.
+This is the rule that separates implement from every other stage. Business discovery happened in `understand`; technical questions and approvals happened in `plan`. It does not happen here.
 
 - **The plan is the spec.** Execute it. Do not re-open settled decisions, do not re-litigate out-of-scope items, and do not ask the developer to "unblock" something the plan already classified as deferred.
 - **A deferred or out-of-scope item is not a blocker.** Execute around it, list it in the report's deferred section, and keep going. Never pause the run for it.

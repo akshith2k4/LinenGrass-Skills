@@ -4,8 +4,8 @@
 
 ## How to use
 
-1. Complete **Section 1 — Reality map** with the developer while designing the user/operational flow (`understand` / `grill-me-all-at-once`). If anything is unclear, ask; do not assume.
-2. Complete **Sections 2–4** during `entity-domain-design` and carry the evidence into `plan`.
+1. Complete **Section 1 — Reality map** with the developer while designing the business user/operational flow in `understand`. If anything is unclear, ask; do not assume.
+2. Complete **Sections 2–4** during `entity-domain-design` (invoked as a `plan` sub-skill) and carry the evidence into the plan's technical decisions, approval gate, and `Reuse & domain-fit proof` section.
 3. Every proposed new table, endpoint, state, or API must reference a completed row below. Missing or empty proof blocks approval.
 4. Keep the language generic. Describe capabilities and policies, not a single feature name.
 

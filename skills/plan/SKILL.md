@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Use when you have a problem statement and settled context from the understand and grill-me-all-at-once skills, and need a concrete, phased, file-level implementation plan before touching code. Read-only on source — produces a plan document only. Do not use for single-line fixes or when the problem statement is still ambiguous.
+description: Use when you have a problem statement plus the confirmed business understanding brief, Final User Flow, and business decisions from understand, and need technical discovery, reuse audit, technical decision questioning, domain modeling, and a concrete phased file-level implementation plan before touching code. Read-only on source — produces a plan document only. Do not use for single-line fixes or when the problem statement or business flow is still ambiguous.
 allowed-tools: "Read Grep Glob Bash(git:, ls:, find:, cat:)"
 metadata:
   author: LinenGrass
@@ -13,32 +13,34 @@ metadata:
 # Plan a Linengrass Code Change
 
 ## Overview
-Turn a problem statement + understanding brief + settled grilling decisions into a neat, executable implementation plan. The plan must be specific enough that an engineer with zero context can execute it task by task, list every test case, define what success looks like, and trace every change to a stated problem or confirmed decision.
+Turn a problem statement + the business understanding brief, confirmed Final User Flow, and Business Decisions Table from `understand` into a neat, executable implementation plan. `plan` is the **builder/engineer** stage: it owns all technical discovery, reuse and extension checks, technical questions, and domain modeling — invoking `entity-domain-design` as a sub-skill when backend domain modeling is required. The plan must be specific enough that an engineer with zero context can execute it task by task, list every test case, define what success looks like, and trace every change to a stated problem, confirmed business decision, or settled technical decision.
+
+`plan` asks **all technical questions** and gets explicit developer approval for any **major change** — new entity/table/optional child table, new endpoint/route, new lifecycle state, new module/ownership boundary, shared API/contract change, significant cross-module refactor, commercial/billing boundary impact, or anything that conflicts with a settled business decision — before locking tasks. Routine implementation details grounded in existing guidelines/code are decided inside the plan.
 
 The plan must also be **phased** and **resumable**. `implement` executes one phase per run and stops at the boundary, so every phase has to be independently implementable, verifiable, and small enough to fit one agent session. The plan carries the state that makes resuming possible: a progress log, a deviations log, and an explicit split between *blocking questions* (which stop implementation) and *deferred / open points* (which never do).
 
 Read-only on source. Do not create, edit, delete, move, or copy source files. Do not install packages. Do not change git state. The only permitted write is the plan document at `docs/plans/YYYY-MM-DD-<task-slug>.md`.
 
 ## When to Use
-- The understand skill has produced `docs/understanding/<area>.md`
-- The grill-me-all-at-once skill has produced settled answers or a decisions table
+- The understand skill has produced `docs/understanding/<area>.md` with a confirmed Final User Flow and Business Decisions Table
 - A problem statement exists in 1–2 sentences
 - The change touches multiple files, has sequencing constraints, or needs coordination
+- Technical feasibility, entity/table reuse, architecture, or domain modeling must be settled
 
-Do not use for: single-file edits with a known fix, exploratory spikes where the approach is unknown (use a spike task instead), or when the problem statement is still ambiguous — route back to grill-me-all-at-once first.
+Do not use for: single-file edits with a known fix, exploratory spikes where the approach is unknown (use a spike task instead), or when the problem statement or business flow is still ambiguous — route back to `understand` first. `plan` owns technical questions; `understand` owns business questions.
 
 ## Input Contract (Gate — Do This Before Anything Else)
-A plan is only as good as the context it rests on. Validate all four inputs. If any are missing, stop and say which skill to run first — do not fill the gap with assumptions.
+A plan is only as good as the context it rests on. Validate every required input. If any are missing, stop and say which skill to run first — do not fill the gap with assumptions.
 
 | Input | Where it comes from | If missing |
 | :--- | :--- | :--- |
-| **Problem statement** (1–2 sentences) | User, or the grill session | Ask for it in one sentence. Do not proceed. |
-| **Understanding brief** | `docs/understanding/<area>.md` | Run understand on the target area first. |
-| **Settled decisions** | Grill answers table (Q → decision) | Run grill-me-all-at-once first. |
-| **Explicit out-of-scope** | Problem statement or grill answers | Ask once. If it is still unclear but does not change what gets built, record it as a deferred open point and continue. Stop only if it is a genuine blocking question. |
-| **Domain model** *(conditional: backend changes adding/modifying entities, relationships, lifecycles, balances, or domain boundaries)* | Approved output from `entity-domain-design`, including the completed **Reality & Reuse Gate** (`skills/entity-domain-design/references/reality-and-reuse-gate.md`) | Run `entity-domain-design` first, complete the gate, and get user approval before Phase 4. |
+| **Problem statement** (1–2 sentences) | User, or the understanding brief | Ask for it in one sentence. Do not proceed. |
+| **Understanding brief** | `docs/understanding/<area>.md` | Run `understand` on the target area first. |
+| **Confirmed business flow & decisions** | `understand` output: Final User Flow + Business Decisions Table (Q → decision → status) | Run `understand` first. |
+| **Explicit out-of-scope** | Problem statement or `understand` business decisions | Ask once. If it is still unclear but does not change what gets built, record it as a deferred open point and continue. Stop only if it is a genuine blocking question. |
+| **Domain model** *(conditional: backend changes adding/modifying entities, relationships, lifecycles, balances, or domain boundaries)* | Produced inside `plan` by invoking `entity-domain-design` as its domain-modeling sub-skill, including the completed **Reality & Reuse Gate** (`skills/entity-domain-design/references/reality-and-reuse-gate.md`) and developer approval | Invoke `entity-domain-design` during technical discovery/Phase 3, complete the gate, and get approval before locking tasks in Phase 4. |
 
-Record the source of each input in the plan header so the plan is auditable.
+Record the source of each input in the plan header so the plan is auditable. If a business decision from `understand` is marked **Blocking**, stop and route back to `understand` before proceeding.
 
 ## The Process
 
@@ -64,7 +66,7 @@ Build a short table:
 
 Rules:
 - Only reference skills that actually exist in `skills/`. Never invent a skill name.
-- If a skill is referenced, name it in the relevant task as the sub-skill to use at execution time — do not invoke it during planning, **except** pre-technical-design skills like `entity-domain-design` when backend entity/domain modeling is required before Phase 4.
+- If a skill is referenced, name it in the relevant task as the sub-skill to use at execution time — do not invoke it during planning, **except** `entity-domain-design`, which `plan` invokes directly as its domain-modeling sub-skill when backend entity/domain modeling is required before locking tasks.
 - If no existing skill fits, say so explicitly; the task is then done without a skill.
 
 ### Phase 2 — Triage Complexity and Scope
@@ -80,29 +82,59 @@ If the problem statement spans multiple independent subsystems, split into separ
 
 Phases are mandatory for Medium and Complex plans. A single unphased task list forces `implement` to build everything in one session, which exhausts the context budget and leaves no resume point if the session dies mid-way.
 
-### Phase 3 — Verify Codebase Facts
-The understanding brief is a snapshot; the code may have moved. Re-verify every file path and line reference the plan will rely on.
+### Phase 3 — Verify Codebase Facts, Audit Reuse & Invoke Domain Modeling
+The understanding brief is a business snapshot; the code may have moved and its technical shape must be audited here. Re-verify every file path and line reference the plan will rely on, and map the business vocabulary from the brief onto actual repo entities/tables.
 
 **Do:**
-- Read the exact files named in the understanding brief
+- Read the exact files named in the understanding brief; re-verify the confirmed Final User Flow and business rules against the current code
 - Grep for the symbols and patterns the change will touch
 - `git log --follow <file>` for files whose history explains constraints
 - Confirm that every "modify" target still exists at the stated path
 - Read the existing **Request and Response DTOs** and type/discriminator/extension fields of every endpoint/controller the change may touch **before proposing any new route**. Record whether the existing polymorphic endpoint can be extended and prove why a feature-prefixed route is needed if not.
 - Verify the **Reality & Reuse Gate** evidence against the current code: inspect every existing lifecycle-stage entity across all 4 layers (Entity + Repository + Service + `grep` caller count), record the three-way reuse decision for each need (**extend existing / small change to make reusable / build new with proof**), include actual `grep` blocking call-site counts and `file:line` references plus the 3-pattern small-change check results (not prose), and confirm existing shared `*Api` methods/DTOs follow provider-language naming.
+- **Invoke `entity-domain-design` sub-skill (conditional):** For backend changes adding/modifying entities, relationships, lifecycles, balances, or domain boundaries, invoke `entity-domain-design` now as `plan`'s domain-modeling sub-skill. Complete its Stages A–I and the **Reality & Reuse Gate**, present its standalone "New Table / New Entity" approval table, and obtain explicit developer approval before locking tasks in Phase 4.
 - Read [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md) before proposing technical solutions, file-level changes, or implementation phases; inspect the relevant existing code to identify affected modules, architectural layers (Controller, Service, Repository, Domain), and any existing architectural violations relevant to the task
+- **Build a mandatory Module & Layer Impact Map before designing tasks.** Inspect the codebase module structure (current modular monolith vs. target architecture) and record for every affected module:
+
+  | Module | Current responsibility | Existing `*Api` / entry points | Layer(s) affected | Change needed | Cross-module dependency | Target-architecture note |
+  |---|---|---|---|---|---|---|
+  | ... | ... | ... | ... | ... | ... | ... |
+
+  - Include unchanged-but-affected provider modules and every module whose `*Api`, DTO, endpoint, or lifecycle contract is touched.
+  - State whether the change respects layer boundaries and module ownership, or is a deliberate incremental migration step with any existing legacy violation recorded explicitly.
+  - Treat this map as the input to Step 4.0 architecture questions and Step 4.1 file mapping; every new or changed cross-module edge must use a provider-language `*Api` contract.
 
 **Do not:**
 - Trust remembered line numbers without re-reading
 - Include an "audit the codebase" step in the plan — the audit happens now, and the plan contains its results
+- Design a cross-module change without completing the Module & Layer Impact Map first
+- Change a settled business rule, flow, scope, or commercial boundary silently — if code contradicts the business brief or makes the confirmed flow impossible, surface the contradiction and route back to `understand` (or ask the developer) before proceeding.
 
-If a fact contradicts the understanding brief, surface the contradiction and update the brief or route back to understand. Do not quietly plan around it.
-
-### Phase 4 — Design the Change
+### Phase 4 — Design the Change & Technical Decisions
 Design before decomposing. Lock down the shape of the change so tasks fall out naturally rather than being invented ad hoc.
 
+#### Step 4.0 — Technical Question & Major-Change Gate (Ask the Developer)
+`plan` owns all technical questions. After the Phase 3 code/reuse/domain audit, map the technical design tree and present the complete **technical questionnaire upfront in one message** together with a draft technical approach — do not wait for answers between questions. Cover at minimum:
+- **Technical & Integration Constraints** — external systems, sync vs. async behavior, hard SLAs, failure modes
+- **Data, Entities & Reuse** — extend vs. small reusable change vs. build new with exact `grep` counts and 3-pattern results; lifecycle ownership; capability/future variation
+- **Architecture & Boundaries** — module ownership, layer boundaries, shared `*Api` contracts, provider-language naming, endpoint/DTO seams — grounded in the completed **Module & Layer Impact Map**
+- **Technical Risks, Trade-offs & Edge Cases** — what could break, retries/partial failures/concurrency/load/error boundaries
+
+For every question use four fields: **Question**, **Recommended answer** (grounded in the Phase 3 audit), **Why this matters**, **Depends on**. Resolve answers in one follow-up: check dependency conflicts, fill non-dependent blanks with recommendations (except any un-audited reuse/new-entity hint, which stays **Pending audit** until gate evidence exists), capture skipped items as `Deferred`, and ask only genuinely blocked questions.
+
+**Major-change escalation (ask the developer):** Whenever technical discovery or design changes any major thing — new entity/table/optional child table, new endpoint/route, new lifecycle state, new module/ownership boundary, shared API/contract change, significant cross-module refactor, commercial/billing document boundary impact, or conflict with a settled business decision — **stop and ask the developer** with alternatives, trade-offs, and a recommendation before locking it into tasks. For any proposed new table/entity, show the closest existing entity, exact `grep` blocking call-site count, why all 3 small-change patterns failed, and require explicit per-entity sign-off. Routine implementation details resolved from the guidelines and existing code are decided in the plan without asking.
+
+Record every technical decision with status:
+
+| Status | Meaning |
+| :--- | :--- |
+| **Settled** | Answered and grounded in audit evidence — implement exactly this |
+| **Pending audit** | Reuse/architecture hint not yet proven by the Reality & Reuse Gate — must be audited and resolved before handoff |
+| **Blocking** | Unanswered and implementation cannot proceed without it — plan cannot hand off while unresolved |
+| **Deferred** | Deliberately out of scope for this plan — recorded as a non-blocking open point |
+
 #### Step 4.1 — File structure first
-Map every file to be created, modified, or deleted, and give each one a single responsibility following [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md):
+Start from the completed **Module & Layer Impact Map** and map every file to be created, modified, or deleted, and give each one a single responsibility following [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md):
 
 - **Module & layer alignment:** Identify affected modules, interface APIs, and layer responsibilities (Controller, Service, Repository, Domain). Keep Controller request/response objects within the Controller/Service boundary (use Mapper classes), reuse/extend existing Domain/Repository functionality using the three-way reuse decision, and keep files and methods focused on a single responsibility with contextual naming.
 - **Incremental architectural evolution:** Follow the intended architecture for new functionality and make small, safe architectural improvements within the touched scope, while **not** forcing complete refactoring of unrelated legacy code. Minimize change surface and regression risk by **extending existing seams first** — a parallel feature-specific copy is a larger long-term change surface.
@@ -151,7 +183,7 @@ The plan must state every case it will test, not a summary of test levels.
 #### Step 4.6 — Define Success Criteria (Definition of Done)
 Define both:
 
-- **Plan readiness** — the document is complete enough to implement: all four inputs recorded with sources; every task has exact paths, TC IDs, and a verification step; every AC names its proving check; developer sign-off recorded; self-review passes with no open questions.
+- **Plan readiness** — the document is complete enough to implement: all required inputs recorded with sources; every task has exact paths, TC IDs, and a verification step; every AC names its proving check; developer sign-off recorded; self-review passes with no open questions.
 - **Change completion** — the implementation is successful when every AC is met, every TC passes (none skipped or weakened), verification commands exit 0, out-of-scope is untouched, and no existing test regresses.
 
   | ID | Criterion | Verified by |
@@ -174,7 +206,7 @@ Then classify every unresolved item so implementation is never blocked by someth
 
 | Classification | Meaning | Effect on `implement` |
 | :--- | :--- | :--- |
-| **Blocking question** | Implementation cannot proceed without an answer | Hard stop — route back to plan/grill |
+| **Blocking question** | Implementation cannot proceed without an answer | Hard stop — resolve in `plan` (technical) or route back to `understand` (business) before handoff |
 | **Deferred / open point** | Known, deliberately out of scope for this plan, to be revisited later | No effect — implement executes around it and must not raise it |
 
 If you are unsure whether an item blocks, ask the developer in Step 4.8 rather than guessing. Recording a deferred idea as a blocking question stalls implementation for no reason; recording a real blocker as deferred ships broken code.
@@ -231,7 +263,7 @@ Save to `docs/plans/YYYY-MM-DD-<task-slug>.md` using the template below. Keep it
 Run this checklist against the written plan. If any item fails, fix the plan before presenting it.
 
 - [ ] Every task names exact file paths (and line ranges where known)
-- [ ] Every change traces to the problem statement or a settled grill decision
+- [ ] Every change traces to the problem statement, a confirmed business decision from `understand`, or a settled technical decision recorded in this plan
 - [ ] No task says "audit", "investigate", or "determine" — those are done
 - [ ] No placeholder code ("add validation here") and no full-file dumps
 - [ ] Every task has a verification step (command + expected result)
@@ -241,7 +273,7 @@ Run this checklist against the written plan. If any item fails, fix the plan bef
 - [ ] Plan readiness and change completion are defined, with developer sign-off
 - [ ] Every referenced skill exists in `skills/*/SKILL.md`
 - [ ] Out-of-scope is explicit, not implied
-- [ ] No unresolved grill dependency is silently guessed
+- [ ] No unresolved business or technical decision dependency is silently guessed
 - [ ] Complexity tier matches plan length (Simple ≠ 3 pages)
 - [ ] Every task belongs to exactly one phase, and no phase depends on a later phase
 - [ ] Every phase is session-sized and names the check that proves it is done
@@ -251,7 +283,9 @@ Run this checklist against the written plan. If any item fails, fix the plan bef
 - [ ] Every existing lifecycle stage in the relevant pipeline was inspected — not just the first matching entity — and every need has a three-way reuse decision recorded (extend existing / small reusable change / new with proof)
 - [ ] Every proposed new entity/table, endpoint, state, or shared API references its gate row and explains why reuse/extend failed; no unproven parallel construct exists
 - [ ] Every proposed new table/entity carries a quantitative `grep` coupling audit of the closest existing entity (Entity + Repository + Service + Callers) and passed the 3-pattern small-change exhaustion test
-- [ ] Any grill decision marked **Pending audit** was resolved by `entity-domain-design` before implementation was declared unblocked
+- [ ] The mandatory **Module & Layer Impact Map** is complete for every affected module (including unchanged provider modules and touched `*Api`/DTO contracts), layer/module boundaries are respected, and every new/changed cross-module edge uses provider-language `*Api` contracts
+- [ ] Any technical decision marked **Pending audit** was resolved via the Reality & Reuse Gate and approved before implementation was declared unblocked
+- [ ] All major technical changes (new entity/table/endpoint/state/module/shared API/lifecycle/boundary) were explicitly approved by the developer with alternatives, trade-offs, recommendation, and per-new-entity sign-off
 - [ ] Existing Request/Response DTOs and discriminators were read before proposing any new route; proactive preference is to extend existing polymorphic endpoints, with zero unnecessary feature-prefixed routes
 - [ ] Shared module `*Api` method/DTO names use the **provider module's** domain language — no caller feature names or caller-specific formulas
 - [ ] Upstream `Order` entities do not duplicate downstream fulfillment/processing/QC/packing/visit state machines; each lifecycle state has one owning entity and progress is derived at read time
@@ -259,7 +293,7 @@ Run this checklist against the written plan. If any item fails, fix the plan bef
 - [ ] All consequential decisions with large blast radius are settled or listed as blocking before implementation; gate questions are generic (not feature-specific) and routine decisions were not pushed to the developer
 - [ ] Plan complies with [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md) (module/layer boundaries, reuse-first change surface, provider-language APIs, incremental evolution, decision ownership, and explicit split between feature changes, small included improvements, and deferred legacy violations)
 
-If a task depends on a grill question that was never answered, stop and route back to grill-me-all-at-once with that one question — do not fill it in yourself.
+If a task depends on an unanswered business question, stop and route back to `understand` with that one question; if it depends on an unresolved technical decision or unapproved major change, resolve it in `plan` before locking tasks — do not fill it in yourself.
 
 ---
 
@@ -270,16 +304,26 @@ If a task depends on a grill question that was never answered, stop and route ba
 
 **Problem statement:** [1–2 sentences]  
 **Understanding brief:** `docs/understanding/<area>.md`  
-**Grill decisions:** [path or inline table]  
+**Confirmed business flow:** `docs/understanding/<area>.md` → Final User Flow  
+**Business decisions (from understand):** [path or inline table]  
+**Technical decisions (settled in this plan):** [inline table or section below]  
 **Complexity:** Simple / Medium / Complex  
 **Goal:** [one sentence — expanded under Success criteria]  
 **Architecture:** [2–3 sentences on the approach]  
 
-## Settled decisions carried into this plan
-| # | Decision | Source |
-|---|---|---|
-| D1 | ... | User answer to Q2 |
-| D2 | ... | Recommended, accepted |
+## Confirmed business flow (from understand)
+[Short numbered flow summary: trigger → onboarding → step-by-step journey → exceptions → physical & commercial handoffs/document boundary; mark In Scope / Deferred, or link the understanding brief's Final User Flow.]
+
+## Business decisions carried from understand
+| # | Decision | Source | Status |
+|---|---|---|---|
+| BD1 | ... | User answer to Q2 | Settled |
+| BD2 | ... | Recommended, accepted | Settled |
+
+## Technical decisions settled in this plan
+| # | Decision | Evidence / gate row | Source |
+|---|---|---|---|
+| TD1 | ... | ... | Developer-approved / audit-grounded |
 
 ## Out of scope
 - ...
@@ -287,11 +331,13 @@ If a task depends on a grill question that was never answered, stop and route ba
 ## Success criteria (Definition of Done)
 
 **Plan ready to implement when:**
-- [ ] All four inputs are recorded with their sources
+- [ ] All required inputs are recorded with their sources
 - [ ] Every task has exact paths, TC IDs, and a verification step
 - [ ] Every task belongs to exactly one phase, and every phase is session-sized
 - [ ] Every AC names the check that proves it
 - [ ] Reuse & domain-fit proof is complete: every new entity/endpoint/API/state has gate evidence and three-way reuse decision
+- [ ] Module & Layer Impact Map is complete for every affected module and cross-module edge
+- [ ] Confirmed business flow and all major technical changes are approved by the developer
 - [ ] Developer sign-off is recorded and `## Blocking questions` is empty
 
 **Change successful when:**
@@ -303,7 +349,12 @@ If a task depends on a grill question that was never answered, stop and route ba
 All AC are met, all TC pass, verification commands are green, out-of-scope is untouched, and there are no regressions. If a criterion fails, change the code — never the criterion.
 
 ## Engineering design
-- **Affected modules & layers:** [modules, interface APIs, and Controller / Service / Domain / Repository layers]
+- **Module & Layer Impact Map:**
+
+| Module | Current responsibility | Existing `*Api` / entry points | Layer(s) affected | Change needed | Cross-module dependency | Target-architecture note |
+|---|---|---|---|---|---|---|
+| ... | ... | ... | ... | ... | ... | ... |
+
 - **Data/object flow & reuse:** [Mapper considerations, Domain/Repository reuse]
 - **Scope split:**
   - *Feature changes:* [changes required for the feature]

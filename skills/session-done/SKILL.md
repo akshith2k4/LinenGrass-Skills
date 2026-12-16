@@ -81,7 +81,7 @@ Rules for using the transcript:
 From the live context and/or transcript, extract, in order:
 
 - The original problem statement (the human's words, paraphrased tightly)
-- Any plan or approach agreed *before* implementation (from `plan`, `grill-me-all-at-once`, or ad-hoc agreement)
+- Any plan or approach agreed *before* implementation (from `plan`, `understand` business decisions, or ad-hoc agreement)
 - Every human turn that **corrected or re-decided** something (see Step 1.4 for the classification rules)
 - What was done and verified, as claimed in the session — to be cross-checked in Step 1.3, never copied blindly
 
@@ -96,7 +96,7 @@ From the live context and/or transcript, extract, in order:
 Only two classes belong in §3 Human corrections and decisions:
 
 - **Correction** — the human reverses or changes something the agent proposed or already did ("no, do X instead", "don't touch that file", "revert that", rejecting a suggestion/approach).
-- **Decision** — the human settles an open question in a way that changes the work (answering a grill question against the agent's recommendation, changing scope, picking an option with consequences).
+- **Decision** — the human settles an open question in a way that changes the work (answering a business question in `understand` or a technical question in `plan` against the agent's recommendation, approving/rejecting a major technical change, changing scope, picking an option with consequences).
 
 Plain approvals ("go ahead", "ok", "yes") are **not** corrections — summarise them in one line at most, or omit. For each correction/decision record: what the agent had planned or done, what the human said (short paraphrase or brief quote), and the outcome (applied / partially applied / deferred / rejected by human later).
 
@@ -128,7 +128,7 @@ Template:
 
 ## 2. Plan
 
-<What was agreed before implementation. If a plan skill was used: link `docs/plans/YYYY-MM-DD-<slug>.md` and summarise its phases + status in a small table. If not: the ad-hoc approach actually agreed in the session, as bullets. Note settled decisions from understand/grill only by linking them.>
+<What was agreed before implementation. If a plan skill was used: link `docs/plans/YYYY-MM-DD-<slug>.md` and summarise its phases + status in a small table. If not: the ad-hoc approach actually agreed in the session, as bullets. Note settled decisions from understand/plan only by linking them.>
 
 ## 3. Human corrections and decisions
 
