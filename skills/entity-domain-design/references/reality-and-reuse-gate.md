@@ -35,20 +35,33 @@ Answer explicitly:
 
 Inspect the existing code/schema for **every stage of the lifecycle**, not only the first matching table. Typical stages include request/intent, mapping/assignment, execution/fulfillment, job/task, completion/packing, and billing/settlement — adapt as needed.
 
-| Lifecycle stage | Existing entity / table / code | Covers need? | Extension capability found (field/type/policy)? | Decision (Extend / Small change / New) | Evidence / why |
-|---|---|---|---|---|---|
-| | | | | | |
+| Lifecycle stage | Existing entity / repo / service inspected | Covers need? | Polymorphic seam found (type/ref/list query)? | Blocking call-site count (`grep` `file:line`) | 3-pattern small-change check (Pass/Fail) | Decision (Extend / Small change / New) | Evidence / why |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
 
 Apply this **three-way decision** to every need:
 
 1. **Extend existing** — the existing entity/API already supports this case through a type, discriminator, parameter, or policy. Prefer this.
 2. **Small change to make reusable** — no extension exists yet, but a small, safe change makes the existing capability reusable for this case and credible future ones. Prefer this over creating a parallel copy.
-3. **Build new** — allowed only when neither 1 nor 2 works. Record:
-   - why extending is not safe/possible,
-   - why a small reusable change is not appropriate,
+3. **Build new** — allowed only when neither 1 nor 2 works **and** the Section 2 row proves it using the 4-Layer Inspection Rule and 3-Pattern Small-Change Exhaustion Test below (qualitative claims without an exact `grep` caller count fail the gate). Record:
+   - why extending is not safe/possible (with exact blocking call-site count and `file:line` references),
+   - why a small reusable change is not appropriate (results of all 3 small-change patterns),
    - future usability/credible related cases considered.
 
 Also record if the existing thing has extension capability but extending would be wrong for business reasons — explain the alternative rather than silently building beside it.
+
+**4-Layer Inspection Rule (mandatory before deciding):** For every lifecycle stage, you MUST inspect all four layers before choosing `Build new`:
+1. **Entity** — columns, constraints, discriminators,
+2. **Repository** — existing polymorphic queries like `(referenceType, referenceId)` or `List<...>` lookups,
+3. **Service** — actual write/validation/matching methods (not just one event listener), and
+4. **Callers** — an actual `grep` across `src/` counting every call site that enforces a suspected blocker.
+
+**3-Pattern Small-Change Exhaustion Test:** `Build new` is **prohibited** unless you prove that **none** of these three standard small reusable changes solves the need cleanly:
+1. **Discriminator scoping:** Scoping a uniqueness check, query, or handler by a discriminator (e.g., `(customer, type)`, `(referenceType, referenceId)`, `billingStream`).
+2. **Additive extension / optional child table:** Making legacy-only columns nullable, adding optional extension columns, or adding an optional child line-item table onto an existing header entity (leaving existing rows untouched).
+3. **Legacy side-effect gating:** Guarding legacy-specific validations, inventory mutations, or discrepancy checks on the legacy type (e.g., `if (referenceType == LEGACY_TYPE)` or `if (orderType == LEGACY_TYPE)`).
+
+**Large Legacy Service ≠ New Entity Rule:** The fact that an existing service class is large or messy (e.g., 1,000+ LOC) is **never** valid proof to duplicate its entities or tables. Reuse the canonical entities/tables and place new orchestration in a clean, focused service class behind the module's `*Api` facade.
 
 ---
 
@@ -116,6 +129,9 @@ Rule: if a sibling case would require copying tables and adding feature-specific
 - [ ] Every existing lifecycle stage was inspected — not just the first matching entity.
 - [ ] Every need has a three-way reuse decision: extend existing / small change to make reusable / new with proof.
 - [ ] Every proposed new table/entity has evidence why reuse failed.
+- [ ] Every lifecycle stage was audited across all 4 layers (Entity + Repository + Service + `grep` caller count) — not just entity fields or a single listener.
+- [ ] Every proposed `Build new` table/entity includes an exact `grep` blocking-caller count and proves all 3 small-change patterns (discriminator scoping, additive/child extension, legacy side-effect gating) failed.
+- [ ] No new business noun was invented where an existing repo entity name already represents the concept (Ubiquitous Language Lock).
 - [ ] Every proposed new route has a table row showing existing Request/Response DTO/discriminator cannot extend cleanly.
 - [ ] Shared module APIs speak provider language; no caller feature names/formulas leaked.
 - [ ] Physical facts vs. business intent ownership is explicit.

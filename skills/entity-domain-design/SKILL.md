@@ -19,8 +19,8 @@ This skill sits between **Business Understanding / Domain Discovery** (Stage 1) 
 
 ## Prerequisites
 
-Available inputs (treat upstream business context as authoritative unless superseded by newer explicit decisions):
-1. Business context document from Stage 1 (`docs/understanding/<area>.md`), the confirmed user flow/Reality map, and `docs/linengrass-business-context-operating-model-v1.1.md` (synced by `understand`).
+Available inputs — upstream **business rules, confirmed user flow, physical reality, and commercial boundaries** are authoritative; upstream **technical/entity naming or "build new" suggestions** are not:
+1. Business context document from Stage 1 (`docs/understanding/<area>.md`), the confirmed user flow/Reality map, and `docs/linengrass-business-context-operating-model-v1.1.md` (synced by `understand`). Treat those business inputs as authoritative, but treat any upstream technical/entity naming or "build new" suggestion as `Proposed`/`Open` and re-audit it against the actual codebase via the Reality & Reuse Gate.
 2. Relevant domain/module descriptions, workflows, state transitions, and policies.
 3. Existing entity catalogue, relationship diagrams, and existing code/schemas. Inspect the **entire relevant lifecycle** before proposing new entities; prefer extending an existing concept or making a small reusable change over duplicating it. Build new only with written proof that reuse is not safe/possible.
 4. The specific feature or business change being designed.
@@ -47,6 +47,7 @@ Summarize the business problem, actors/systems, business process, in-scope/out-o
 ### Stage B — Identify Business Concepts
 Classify each candidate concept as **Entity**, **Value Object**, **Domain Event**, **Policy / Rule**, **Read Model / Projection**, **External Reference**, or **Process / Service**, explaining why. Do not force every noun into an entity.
 
+- **Ubiquitous Language Lock:** Before naming any concept, map it against the existing domain vocabulary table from `docs/understanding/<area>.md`. Preserve existing repository entity names unless the business responsibility is provably distinct; never create a new entity merely because a different synonym was used in discovery.
 - **Capability vs. vertical check:** Ask whether a credible related case (another customer-owned/service variant, owner type, processing policy, or fulfillment path) would require copy-pasted tables/entities and `if (type == X)` branches across modules. If yes, model the reusable **domain capability** parameterized by traits, policy flags, or configuration instead of hardcoding the first commercial vertical's name into shared engines. Keep the future check basic and credible — do not invent speculative frameworks.
 
 ### Stage C — Define Responsibilities and Boundaries
@@ -81,8 +82,14 @@ Check for duplicate/overlapping entities, conflicting ownership, circular depend
 ### Stage I — Present the Model for Approval
 Present the business model and reasoning first. Wait for explicit user or authorized workflow approval before generating production migrations or modifying application code.
 
+- **Mandatory "New Table / New Entity" Approval Table:** Never bury proposed new entities inside a general summary or "confirm all" block. Present a standalone table listing **every** proposed new table/entity alongside:
+  1. Closest existing entity/table in the repo,
+  2. Quantitative reuse diff size (exact `grep` blocking call-site count / lines, from the gate row),
+  3. Why all 3 small-change patterns (discriminator scoping, additive/child extension, legacy side-effect gating) failed, and
+  4. Explicit developer sign-off per new entity.
+
 ### Decision Discipline & Deliverables
-Classify every design statement as **Confirmed**, **Inferred**, **Proposed**, or **Open**—never present an inference as an established rule. Ask focused questions only when answers materially change boundaries, ownership, lifecycle, cardinality, commercial/billing structure, or transaction semantics. Critical decisions with large blast radius should be raised as questions/blocking items, not left to be inferred later.
+Classify every design statement as **Confirmed**, **Inferred**, **Proposed**, or **Open**—never present an inference as an established rule. Upstream technical/entity-reuse hints remain `Proposed` or `Open`, never `Confirmed`, until the Reality & Reuse Gate verifies them against the codebase. Ask focused questions only when answers materially change boundaries, ownership, lifecycle, cardinality, commercial/billing structure, or transaction semantics. Critical decisions with large blast radius should be raised as questions/blocking items, not left to be inferred later.
 
 Produce: (1) Context summary, (2) Concept classification, (3) Proposed entity catalogue, (4) Relationship model, (5) Lifecycle model, (6) Business invariants, (7) Transaction & audit model, (8) Module ownership map, (9) Alternatives & trade-offs, (10) Risks/assumptions/open questions, (11) Impact analysis, (12) Approval checklist, (13) Completed **Reality & Reuse Gate** (including existing-entity audit and three-way reuse decisions), plus Mermaid ER/state diagrams where helpful.
 

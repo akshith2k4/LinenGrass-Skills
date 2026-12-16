@@ -89,7 +89,7 @@ The understanding brief is a snapshot; the code may have moved. Re-verify every 
 - `git log --follow <file>` for files whose history explains constraints
 - Confirm that every "modify" target still exists at the stated path
 - Read the existing **Request and Response DTOs** and type/discriminator/extension fields of every endpoint/controller the change may touch **before proposing any new route**. Record whether the existing polymorphic endpoint can be extended and prove why a feature-prefixed route is needed if not.
-- Verify the **Reality & Reuse Gate** evidence against the current code: inspect every existing lifecycle-stage entity in the relevant sub-pipeline, record the three-way reuse decision for each need (**extend existing / small change to make reusable / build new with proof**), and confirm existing shared `*Api` methods/DTOs follow provider-language naming.
+- Verify the **Reality & Reuse Gate** evidence against the current code: inspect every existing lifecycle-stage entity across all 4 layers (Entity + Repository + Service + `grep` caller count), record the three-way reuse decision for each need (**extend existing / small change to make reusable / build new with proof**), include actual `grep` blocking call-site counts and `file:line` references plus the 3-pattern small-change check results (not prose), and confirm existing shared `*Api` methods/DTOs follow provider-language naming.
 - Read [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md) before proposing technical solutions, file-level changes, or implementation phases; inspect the relevant existing code to identify affected modules, architectural layers (Controller, Service, Repository, Domain), and any existing architectural violations relevant to the task
 
 **Do not:**
@@ -191,7 +191,7 @@ Critical & business test cases:
 
 Reuse & domain-fit proof (concise — new vs. reused):
 - Reality map: <confirmed handoffs, identification/separation, fungible vs. non-fungible, commercial/billing boundary>
-- New entities: <new table/entity + gate proof why extend / small reusable change failed, or "None — reused existing only">
+- New entities: <new table/entity + exact grep blocking-caller count on closest existing entity + why discriminator scoping / optional child table / legacy-gating could not work, or "None — reused existing only">
 - Reused/extended entities: <existing entities/tables extended or reused>
 - Endpoints: <existing polymorphic endpoints extended (Request/Response DTO/discriminator) vs. new route + proof existing DTO could not handle it>
 - Module APIs (provider-language check): <provider modules, domain-agnostic method/DTO names, no caller-feature leakage>
@@ -250,6 +250,8 @@ Run this checklist against the written plan. If any item fails, fix the plan bef
 - [ ] Reality map is complete and confirmed: handoffs, identification/separation method, fungible vs. non-fungible classification, and commercial/billing boundary
 - [ ] Every existing lifecycle stage in the relevant pipeline was inspected — not just the first matching entity — and every need has a three-way reuse decision recorded (extend existing / small reusable change / new with proof)
 - [ ] Every proposed new entity/table, endpoint, state, or shared API references its gate row and explains why reuse/extend failed; no unproven parallel construct exists
+- [ ] Every proposed new table/entity carries a quantitative `grep` coupling audit of the closest existing entity (Entity + Repository + Service + Callers) and passed the 3-pattern small-change exhaustion test
+- [ ] Any grill decision marked **Pending audit** was resolved by `entity-domain-design` before implementation was declared unblocked
 - [ ] Existing Request/Response DTOs and discriminators were read before proposing any new route; proactive preference is to extend existing polymorphic endpoints, with zero unnecessary feature-prefixed routes
 - [ ] Shared module `*Api` method/DTO names use the **provider module's** domain language — no caller feature names or caller-specific formulas
 - [ ] Upstream `Order` entities do not duplicate downstream fulfillment/processing/QC/packing/visit state machines; each lifecycle state has one owning entity and progress is derived at read time
@@ -316,9 +318,9 @@ All AC are met, all TC pass, verification commands are green, out-of-scope is un
 - **Reality map:** [confirmed handoffs, identification/separation method, fungible vs. non-fungible, commercial/billing boundary]
 - **Gate artifact:** [path/section or "included below"]
 
-| Need | Existing candidate(s) checked (all lifecycle stages) | Three-way decision (Extend / Small change / New) | Evidence / why reuse failed |
-|---|---|---|---|
-| ... | ... | ... | ... |
+| Need | Existing candidate(s) checked (all lifecycle stages) | Blocking call-site count (`grep` `file:line`) | 3-pattern check (Pass/Fail) | Three-way decision (Extend / Small change / New) | Evidence / why reuse failed |
+|---|---|---|---|---|---|
+| ... | ... | ... | ... | ... | ... |
 
 - **Endpoints / DTO seams:** [existing polymorphic endpoints + Request/Response DTOs/discriminators extended; any new route + proof]
 - **Module APIs (provider language):** [provider module, method/DTO names; confirm no caller feature leakage]

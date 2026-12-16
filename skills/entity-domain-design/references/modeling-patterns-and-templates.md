@@ -67,6 +67,8 @@ Do not prescribe database-specific column types at this stage unless explicitly 
 - Creating a generic `type`/`subtype` framework without real variation, or adding speculative configuration.
 - Treating current balances as sufficient audit history, mutating balances from an unapproved request, or defaulting to hard deletion for traceable business records.
 - Generating database schemas before agreeing on the business model, renaming established concepts casually, or duplicating an existing entity across modules.
+- **Synonym-driven duplication:** Inventing a textbook synonym (e.g., *Rate Card*, *Processing Batch*, *Handover*) for a concept that already exists in the repo under another name (`Agreement`, `WashRequest`, `PickupFulfillment`), then building parallel tables to match the new noun.
+- **Legacy-service-fear duplication:** Creating parallel entities/tables to avoid touching a large legacy service class instead of reusing the canonical entities with a small guarded change and placing new orchestration in a clean focused service.
 
 ## Domain Design Review Checklist
 

@@ -74,6 +74,12 @@ Read the files that form the core of the area. Prioritize:
 - Configuration and constants (business thresholds live here)
 - Tests (tests often encode expected business behavior better than docs)
 
+- **Inspect all 4 layers for every candidate existing concept:** Do not stop at reading the Entity class. For every existing domain concept adjacent to the request, inspect:
+  1. **Entity** — fields, constraints, discriminators/types
+  2. **Repository** — existing polymorphic queries (e.g., `(referenceType, referenceId)`), plural `findAll*` lookups
+  3. **Core Service** — where constraints or side-effects are actually enforced
+  4. **Caller count** — `grep` how many call sites depend on a suspected blocker such as "single active record" or a hardcoded enum check
+
 #### Step 2.2 — Extract implicit business rules
 Look for:
 - Hard-coded limits, thresholds, and timeouts
@@ -120,6 +126,11 @@ Write a concise brief to `docs/understanding/<area>.md`:
 | File | Responsibility |
 |------|----------------|
 
+## Existing domain vocabulary & extension seams
+| Business concept | Existing repo entity / table | Existing discriminator / polymorphic seam | Observed blockers (with caller count) |
+|---|---|---|---|
+| e.g., Customer pricing | `Agreement` / existing price child entity | `AgreementType`, `List<Agreement>` endpoint | 5 call sites assume 1 active agreement |
+
 ## Business rules discovered
 - [rule] — source: code `path:line` / doc `path`
 
@@ -152,3 +163,4 @@ After saving the brief:
 - **Do not confuse database links with physical traceability**. A foreign-key column does not tell warehouse staff how to separate two owners' items on the floor.
 - **Do not write a generic architecture document**. Every claim must cite a specific file path and line, or a specific doc section.
 - **Do not skip tests**. Tests encode expected behavior more reliably than comments.
+- **Do not invent new nouns for existing concepts.** Use the repository's established entity vocabulary in the brief so downstream design stays anchored to existing domain concepts.
