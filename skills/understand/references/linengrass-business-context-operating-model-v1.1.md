@@ -500,6 +500,13 @@ Consult the current roadmap before using delivery status in feature decisions.
 | Linen condition/status | Physical location | Condition vs where the item is |
 | SaaS subscription | Service agreement | Software entitlement vs physical service contract |
 
+### 26.1 Fungible vs. non-fungible materials
+
+- **Fungible materials:** interchangeable units of the same type/specification where any unit can satisfy the same need. They may be pooled or combined across owners/orders without losing required traceability (for example, pooled bulk linen processed in mixed batches under an agreement).
+- **Non-fungible materials:** owner-specific or personal items that must remain associated with and return to the exact owner/customer. They must stay physically separated and identifiable through every handoff (for example, personal garments, uniforms, or customer-specific items that cannot be mixed without piece-level identification).
+
+For every new or changed service flow, classify the material explicitly and confirm how receiving personnel physically identify and separate it at each handoff. Do not assume a database link provides physical traceability.
+
 ## 27. Candidate invariants to validate
 
 These are important design principles inferred from prior discussions. Validate them as formal company rules before enforcing them in production.

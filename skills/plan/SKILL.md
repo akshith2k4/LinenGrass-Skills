@@ -36,7 +36,7 @@ A plan is only as good as the context it rests on. Validate all four inputs. If 
 | **Understanding brief** | `docs/understanding/<area>.md` | Run understand on the target area first. |
 | **Settled decisions** | Grill answers table (Q → decision) | Run grill-me-all-at-once first. |
 | **Explicit out-of-scope** | Problem statement or grill answers | Ask once. If it is still unclear but does not change what gets built, record it as a deferred open point and continue. Stop only if it is a genuine blocking question. |
-| **Domain model** *(conditional: backend changes adding/modifying entities, relationships, lifecycles, balances, or domain boundaries)* | Approved output from `entity-domain-design` | Run `entity-domain-design` first and get user approval before Phase 4. |
+| **Domain model** *(conditional: backend changes adding/modifying entities, relationships, lifecycles, balances, or domain boundaries)* | Approved output from `entity-domain-design`, including the completed **Reality & Reuse Gate** (`skills/entity-domain-design/references/reality-and-reuse-gate.md`) | Run `entity-domain-design` first, complete the gate, and get user approval before Phase 4. |
 
 Record the source of each input in the plan header so the plan is auditable.
 
@@ -88,6 +88,8 @@ The understanding brief is a snapshot; the code may have moved. Re-verify every 
 - Grep for the symbols and patterns the change will touch
 - `git log --follow <file>` for files whose history explains constraints
 - Confirm that every "modify" target still exists at the stated path
+- Read the existing **Request and Response DTOs** and type/discriminator/extension fields of every endpoint/controller the change may touch **before proposing any new route**. Record whether the existing polymorphic endpoint can be extended and prove why a feature-prefixed route is needed if not.
+- Verify the **Reality & Reuse Gate** evidence against the current code: inspect every existing lifecycle-stage entity in the relevant sub-pipeline, record the three-way reuse decision for each need (**extend existing / small change to make reusable / build new with proof**), and confirm existing shared `*Api` methods/DTOs follow provider-language naming.
 - Read [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md) before proposing technical solutions, file-level changes, or implementation phases; inspect the relevant existing code to identify affected modules, architectural layers (Controller, Service, Repository, Domain), and any existing architectural violations relevant to the task
 
 **Do not:**
@@ -102,9 +104,9 @@ Design before decomposing. Lock down the shape of the change so tasks fall out n
 #### Step 4.1 — File structure first
 Map every file to be created, modified, or deleted, and give each one a single responsibility following [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md):
 
-- **Module & layer alignment:** Identify affected modules, interface APIs, and layer responsibilities (Controller, Service, Repository, Domain). Keep Controller request/response objects within the Controller/Service boundary (use Mapper classes), reuse existing Domain/Repository functionality, and keep files and methods focused on a single responsibility with contextual naming.
-- **Incremental architectural evolution:** Follow the intended architecture for new functionality and make small, safe architectural improvements within the touched scope, while **not** forcing complete refactoring of unrelated legacy code. Minimize change surface and regression risk.
-- **Decision ownership:** Make routine implementation decisions independently using the guidelines and existing codebase. Only seek developer approval (with alternatives, trade-offs, and a recommendation) for consequential architectural decisions (new boundary/microservice, module ownership change, shared interface/contract change, significant cross-module refactoring, or conflict with an established decision).
+- **Module & layer alignment:** Identify affected modules, interface APIs, and layer responsibilities (Controller, Service, Repository, Domain). Keep Controller request/response objects within the Controller/Service boundary (use Mapper classes), reuse/extend existing Domain/Repository functionality using the three-way reuse decision, and keep files and methods focused on a single responsibility with contextual naming.
+- **Incremental architectural evolution:** Follow the intended architecture for new functionality and make small, safe architectural improvements within the touched scope, while **not** forcing complete refactoring of unrelated legacy code. Minimize change surface and regression risk by **extending existing seams first** — a parallel feature-specific copy is a larger long-term change surface.
+- **Decision ownership:** Make routine implementation decisions independently using the guidelines and existing codebase. Only seek developer approval (with alternatives, trade-offs, and a recommendation) for consequential architectural decisions (new boundary/microservice, module ownership change, shared interface/contract change, new entity/table/endpoint/lifecycle state/shared API without an existing seam extension, commercial/billing document boundary change, significant cross-module refactoring, or conflict with an established decision).
 
 | Action | Path | Responsibility |
 | :--- | :--- | :--- |
@@ -118,9 +120,10 @@ Map every file to be created, modified, or deleted, and give each one a single r
 - Request/response contracts and error shapes
 - Database or config changes, with migration path
 - Backward-compatibility decision (breaking vs. non-breaking)
+- For module `*Api` methods and command DTOs: confirm provider-language naming — no caller feature name or caller-specific calculation leaked into another module's API or shared generator.
 
 #### Step 4.3 — Consider alternatives
-For Medium/Complex plans, name at least one alternative you rejected and why. This prevents the plan from looking inevitable when it is actually a choice.
+For Medium/Complex plans, name at least one alternative you rejected and why. This prevents the plan from looking inevitable when it is actually a choice. For any proposed new entity/table, endpoint, lifecycle state, or shared API, the rejected alternative must include the reuse/extend option and why the three-way reuse decision did not allow it (or why a small reusable change was not appropriate).
 
 #### Step 4.4 — Risk and rollback
 - What could break, and what detects it
@@ -177,7 +180,7 @@ Then classify every unresolved item so implementation is never blocked by someth
 If you are unsure whether an item blocks, ask the developer in Step 4.8 rather than guessing. Recording a deferred idea as a blocking question stalls implementation for no reason; recording a real blocker as deferred ships broken code.
 
 #### Step 4.8 — Mandatory Interactive Gate (Ask the Developer)
-Before locking the plan, present **only the critical edge cases and business-critical test cases** that need the developer's attention — omit generic/boilerplate cases (standard happy paths, routine type/null validation) from the prompt, while keeping the full matrix in the plan document. Also present the success criteria, the phase breakdown, and the blocking/deferred split:
+Before locking the plan, present **only the critical edge cases, business-critical test cases, and consequential architectural decisions** that need the developer's attention — omit generic/boilerplate cases (standard happy paths, routine type/null validation) and routine implementation details from the prompt, while keeping the full matrix and proof in the plan document. Also present the success criteria, the phase breakdown, the reuse/domain-fit proof summary, and the blocking/deferred split:
 
 ```text
 Here are the critical business & edge test cases for review (plus <N> standard cases in the full matrix) and the definition of done:
@@ -185,6 +188,16 @@ Here are the critical business & edge test cases for review (plus <N> standard c
 Critical & business test cases:
 - TC-<id> (Business / Edge, <test file>): <scenario> → <expected result>
 - ...
+
+Reuse & domain-fit proof (concise — new vs. reused):
+- Reality map: <confirmed handoffs, identification/separation, fungible vs. non-fungible, commercial/billing boundary>
+- New entities: <new table/entity + gate proof why extend / small reusable change failed, or "None — reused existing only">
+- Reused/extended entities: <existing entities/tables extended or reused>
+- Endpoints: <existing polymorphic endpoints extended (Request/Response DTO/discriminator) vs. new route + proof existing DTO could not handle it>
+- Module APIs (provider-language check): <provider modules, domain-agnostic method/DTO names, no caller-feature leakage>
+- Lifecycle ownership: <single owner per state; upstream Order macro status only; progress derived at read time>
+- Capability / future variation: <credible related cases and trait/config parameterization, or "not applicable">
+- Consequential decisions needing developer approval: <flow/ownership/commercial/reuse/lifecycle decisions with large blast radius, or "None">
 
 Success criteria:
 - AC-1: <observable outcome> — verified by <command/observation>
@@ -202,8 +215,10 @@ Deferred / open points (implement will not stop for these):
 
 Plan ready when <readiness checks pass>; change successful when all AC are met and all TC pass with verification green.
 
-Do these critical cases, success criteria, phases, and the blocking/deferred split look right, or would you like to add, remove, or adjust any?
+Do these critical cases, success criteria, phases, reuse/domain-fit proof, consequential decisions, and the blocking/deferred split look right, or would you like to add, remove, or adjust any?
 ```
+
+Keep the gate generic and evidence-based: ask only about decisions that materially change flow, ownership, commercial/boundary structure, reuse-vs-new, lifecycle, or have large blast radius — never hardcode feature-specific questions. If a routine implementation detail can be resolved from the guidelines and existing code, decide it in the plan rather than asking the developer.
 
 This is the **last stage where questions are asked**. Anything left unresolved here becomes a blocking question; everything else must be classified as deferred so `implement` can run without discussion.
 
@@ -232,7 +247,15 @@ Run this checklist against the written plan. If any item fails, fix the plan bef
 - [ ] Every phase is session-sized and names the check that proves it is done
 - [ ] `## Blocking questions` is empty, and every unresolved item sits in `## Deferred / open points` with a reason it does not block
 - [ ] `## Progress log` and `## Deviations` sections exist and are initialized
-- [ ] Plan complies with [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md) (module/layer boundaries, incremental evolution, decision ownership, and explicit split between feature changes, small included improvements, and deferred legacy violations)
+- [ ] Reality map is complete and confirmed: handoffs, identification/separation method, fungible vs. non-fungible classification, and commercial/billing boundary
+- [ ] Every existing lifecycle stage in the relevant pipeline was inspected — not just the first matching entity — and every need has a three-way reuse decision recorded (extend existing / small reusable change / new with proof)
+- [ ] Every proposed new entity/table, endpoint, state, or shared API references its gate row and explains why reuse/extend failed; no unproven parallel construct exists
+- [ ] Existing Request/Response DTOs and discriminators were read before proposing any new route; proactive preference is to extend existing polymorphic endpoints, with zero unnecessary feature-prefixed routes
+- [ ] Shared module `*Api` method/DTO names use the **provider module's** domain language — no caller feature names or caller-specific formulas
+- [ ] Upstream `Order` entities do not duplicate downstream fulfillment/processing/QC/packing/visit state machines; each lifecycle state has one owning entity and progress is derived at read time
+- [ ] Credible future related cases were checked: where a sibling case would require copy-pasted tables or `if (type == X)` branches, a trait/config capability is planned instead of a hardcoded vertical name
+- [ ] All consequential decisions with large blast radius are settled or listed as blocking before implementation; gate questions are generic (not feature-specific) and routine decisions were not pushed to the developer
+- [ ] Plan complies with [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md) (module/layer boundaries, reuse-first change surface, provider-language APIs, incremental evolution, decision ownership, and explicit split between feature changes, small included improvements, and deferred legacy violations)
 
 If a task depends on a grill question that was never answered, stop and route back to grill-me-all-at-once with that one question — do not fill it in yourself.
 
@@ -266,6 +289,7 @@ If a task depends on a grill question that was never answered, stop and route ba
 - [ ] Every task has exact paths, TC IDs, and a verification step
 - [ ] Every task belongs to exactly one phase, and every phase is session-sized
 - [ ] Every AC names the check that proves it
+- [ ] Reuse & domain-fit proof is complete: every new entity/endpoint/API/state has gate evidence and three-way reuse decision
 - [ ] Developer sign-off is recorded and `## Blocking questions` is empty
 
 **Change successful when:**
@@ -284,6 +308,23 @@ All AC are met, all TC pass, verification commands are green, out-of-scope is un
   - *Included architectural improvements:* [small improvements in scope, or "None"]
   - *Deliberately deferred:* [existing violations intentionally left unchanged]
 - **Consequential decisions for approval:** [alternatives/trade-offs/recommendation, or "None"]
+
+## Reuse & domain-fit proof
+
+> Required. Summarize the completed **Reality & Reuse Gate** (`skills/entity-domain-design/references/reality-and-reuse-gate.md`) and link any supporting gate artifact. Missing or empty proof blocks implementation.
+
+- **Reality map:** [confirmed handoffs, identification/separation method, fungible vs. non-fungible, commercial/billing boundary]
+- **Gate artifact:** [path/section or "included below"]
+
+| Need | Existing candidate(s) checked (all lifecycle stages) | Three-way decision (Extend / Small change / New) | Evidence / why reuse failed |
+|---|---|---|---|
+| ... | ... | ... | ... |
+
+- **Endpoints / DTO seams:** [existing polymorphic endpoints + Request/Response DTOs/discriminators extended; any new route + proof]
+- **Module APIs (provider language):** [provider module, method/DTO names; confirm no caller feature leakage]
+- **Lifecycle ownership:** [single owner per state; upstream Order macro only; where read-time progress is derived]
+- **Capability / future variation:** [credible related cases and trait/config parameterization, or "not applicable"]
+- **Consequential decisions approved at Step 4.8:** [list or "None"]
 
 ## File map
 | Action | Path | Responsibility |

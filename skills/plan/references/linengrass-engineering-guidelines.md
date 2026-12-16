@@ -83,12 +83,29 @@ Each layer should have a clearly defined responsibility.
 The AI must consider:
 
 - Whether functionality belongs in the Controller, Service, Repository, or Domain layer.
-- Whether existing functionality can be reused.
+- Whether existing functionality can be reused, extended, or made reusable with a small safe change before proposing anything new.
 - Whether a proposed dependency violates the intended layer boundaries.
 - Whether the change introduces unnecessary coupling between modules.
 - Whether the design supports eventual communication through interface APIs.
 
 Do not introduce additional layers, abstractions, or architectural patterns without a concrete requirement.
+
+### 2.3 Reuse-First, Provider Language, and Ownership
+
+**Reuse-first three-way decision:** Before proposing any new entity/table, endpoint, lifecycle state, or shared module API, read the existing code and inspect the complete relevant lifecycle (not just the first matching entity). For each need, make and record an explicit decision:
+
+1. **Extend existing** — the existing entity/API/contract already has an extension capability (type, discriminator, parameter, policy). Prefer this.
+2. **Small change to make reusable** — no extension exists yet, but a small, safe change makes the existing capability reusable for this case and credible related cases. Prefer this over a parallel copy.
+3. **Build new** — allowed only when neither works; require written proof of why extension and small reusable change fail, plus future usability considered.
+
+Extending an existing entity/endpoint/API seam is the smallest change surface. Adding a parallel feature-specific entity, route, controller, or API is a larger long-term surface and requires gate proof. Do not read "minimize change surface" as "do not touch existing code — add a copy beside it."
+
+**Provider-language rule:** Every method name, command DTO, and internal rule on a shared module `*Api` must speak the **provider module's** domain language, never the caller's feature name. Do not leak caller-specific calculations into a provider module or shared generator. The caller computes its own values and passes generic source/classification data.
+
+**Ownership rules:**
+- Pure logistics/transport entities own physical facts only: what moved, quantity, condition, and generic `referenceId`/`referenceItemId` links. Commercial/processing intent (service type, pricing, priority) belongs to the entity that owns that intent — UI capture location is not ownership.
+- Each lifecycle state has one owning entity. An upstream `Order` keeps only its macro lifecycle (e.g., `PENDING → IN_PROGRESS → COMPLETED / CANCELLED`); downstream fulfillments/requests/jobs own their own states. Compute UI progress/badges at read time — never duplicate child state machines onto the parent.
+- When a credible sibling case would require copy-pasted tables or `if (type == X)` branches across modules, model a reusable capability parameterized by traits/policy flags/config instead of hardcoding the first commercial vertical's name into shared engines. Keep future-use-case analysis basic and credible, not speculative.
 
 ---
 
@@ -253,13 +270,14 @@ The objective is to consistently move towards the intended architecture through 
 When preparing an implementation plan, the AI must use the following decision process.
 
 1. Understand the intended architecture described in these guidelines.
-2. Inspect how the relevant functionality is currently implemented.
+2. Inspect how the relevant functionality is currently implemented — including every lifecycle-stage entity and the actual Request/Response DTOs/discriminators of existing endpoints.
 3. Identify differences between the current implementation and intended architecture.
-4. Determine the appropriate layer and component for the new functionality.
-5. Prefer existing approved patterns where they are appropriate.
-6. Consider whether a small architectural improvement can be included within the current scope.
-7. Avoid broad refactoring unless explicitly required.
-8. Identify decisions that introduce significant architectural consequences.
+4. Apply the reuse-first three-way decision and complete the Reality & Reuse Gate before proposing any new entity, endpoint, state, or shared API.
+5. Determine the appropriate layer and component for the new functionality.
+6. Prefer existing approved patterns where they are appropriate.
+7. Consider whether a small architectural improvement can be included within the current scope.
+8. Avoid broad refactoring unless explicitly required.
+9. Identify decisions that introduce significant architectural consequences.
 
 ### Decision Ownership
 
@@ -270,11 +288,13 @@ It should seek developer approval when a decision:
 - Introduces a new architectural boundary or microservice.
 - Changes module ownership or responsibility.
 - Changes an important shared interface or contract.
+- Introduces a new entity/table, endpoint, lifecycle state, or shared module API without an existing seam extension (show the reuse proof/alternatives).
+- Changes commercial/billing document boundaries, ownership, or physical custody/separation assumptions.
 - Requires a significant cross-module refactoring.
 - Conflicts with an established architectural decision.
 - Has substantial implications for maintainability or future system evolution.
 
-For consequential decisions, explain the alternatives, trade-offs and recommendation before seeking approval.
+For consequential decisions, explain the alternatives, trade-offs and recommendation before seeking approval. Present these decisions upfront at the planning gate — do not leave large-blast-radius decisions for mid-implementation discovery.
 
 Do not ask the developer to decide routine implementation details that can be resolved using these guidelines and the existing codebase.
 
@@ -289,9 +309,10 @@ Before producing an implementation design, the Plan skill must:
 3. Identify the applicable architectural layers and module boundaries.
 4. Determine how the proposed changes align with our intended architecture.
 5. Identify any existing architectural violations relevant to the task.
-6. Design the solution using the incremental evolution principle.
-7. Explicitly record significant architectural decisions and any deviations.
-8. Ensure the implementation plan minimizes unnecessary changes and regression risk.
+6. Complete/verify the Reality & Reuse Gate: inspect every lifecycle-stage entity and existing endpoint Request/Response DTOs, record the three-way reuse decision for each need, and confirm ownership/commercial boundaries and provider-language API names.
+7. Design the solution using the incremental evolution principle while extending existing seams rather than adding parallel copies.
+8. Explicitly record significant architectural decisions, reuse proof, and any deviations.
+9. Ensure the implementation plan minimizes unnecessary changes and regression risk.
 
 ### Engineering Design in the Plan
 
@@ -301,11 +322,12 @@ The generated plan must include:
 - Responsibilities of the components being introduced or modified.
 - Proposed data and object flow between layers.
 - Reuse of existing Domain and Repository functionality.
+- **Reuse & domain-fit proof:** reality map summary (handoffs, identification/separation, fungible vs. non-fungible, commercial/billing boundary), existing lifecycle entities and endpoint DTO seams checked, three-way reuse decisions, provider-language check, lifecycle state ownership, and capability/future-variation check.
 - Request, response and Mapper considerations, where applicable.
 - Relevant interfaces and module communication.
 - Architectural improvements included in the change.
 - Existing violations intentionally left unchanged.
-- Significant decisions requiring developer approval.
+- Significant decisions requiring developer approval, summarized concisely at the planning gate.
 
 The plan must distinguish between:
 
@@ -321,7 +343,9 @@ The plan must distinguish between:
 
 Build towards the architecture we want, while respecting the system we have today.
 
-Prefer clear responsibilities, well-defined contracts, reusable domain logic, meaningful names and small, reviewable changes.
+Prefer clear responsibilities, well-defined contracts, reusable domain logic, meaningful names and small, reviewable changes that extend existing seams rather than adding parallel feature-specific copies.
 
 Every implementation should leave the codebase a little closer to our intended architecture without turning every feature into a refactoring exercise.
+
+Before adding anything new, prove why the existing entities, endpoints, and shared capabilities cannot be extended or made reusable with a small change. If a new construct is truly required, record the evidence and get approval for consequential decisions upfront.
 

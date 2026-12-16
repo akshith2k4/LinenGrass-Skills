@@ -1,6 +1,6 @@
 # Code Review Rules (Phase 1)
 
-> **For maintainers:** Add, edit, or delete rules below in plain English. The Reviewer Agent reads this file on every run and must cite a Rule ID (`R1`–`R6`) for every comment it makes.
+> **For maintainers:** Add, edit, or delete rules below in plain English. The Reviewer Agent reads this file on every run and must cite a Rule ID (`R1`–`R7`) for every comment it makes.
 
 ---
 
@@ -62,11 +62,24 @@
   * Inconsistencies present only in untouched legacy code.
   * External/third-party naming the diff merely consumes.
 
+### R7 — Domain & Architecture Fit
+* **Flag:**
+  * Adding a parallel feature-prefixed endpoint inside an existing controller (e.g., `GET /<resource>/<feature>/{id}`, `POST /<module>/<feature>/...`) when an existing polymorphic endpoint (`GET /{id}`, `POST /search` with type discriminator, or existing route with a reference/type field) already exists on that controller and can be cleanly extended. *(Read neighboring controllers and Request/Response DTOs; cite the existing route/DTO as evidence.)*
+  * Creating unnecessary new controllers, helpers, tables, or entities when existing ones can be extended with small parameter/discriminator changes. *(Cite the existing file/entity/table as evidence.)*
+  * Feature-scoped method names, command DTOs, or helper methods on shared provider modules/facades/generators (e.g., `BillingApi.bill<Feature>...`, `<Feature>Generator.write<Feature>Table`) that leak the caller's feature name or caller-specific calculation instead of exposing a domain-agnostic provider capability.
+  * Duplicating downstream fulfillment/processing/QC/packing/visit state machines (e.g., `PACKED`, `OUT_FOR_DELIVERY`, `IN_WASH`, `QC_PENDING`) onto an upstream `Order` entity instead of letting the owning fulfillment/job entities own their states; or multiple entities owning the same lifecycle state.
+  * Storing commercial/processing intent (service type, pricing, priority) inside pure logistics/transport entities (e.g., `entity/visit/*`, pickup/delivery records) instead of keeping logistics scoped to physical item, quantity, physical condition, and generic `referenceId`/`referenceItemId`.
+  * Hardcoding feature-specific branches (`if (sourceType == <NEW_FEATURE>)`, `if (type == X)`) or feature-named shared schemas in cross-cutting engines where an existing extension seam or trait/policy/config capability belongs because a credible sibling variant would require copy-paste.
+* **Ignore:**
+  * Deliberate, documented migrations or a consequential design decision explicitly approved with reuse proof/gate evidence in the plan.
+  * Pre-existing legacy violations in lines the diff did not add or modify.
+  * Small, clean extensions to an existing polymorphic contract/DTO where the existing seam is actually designed for that variation.
+
 ---
 
 ## Scope & Review Guardrails
 
-* **Diff-anchored findings only:** You may read other repository files for context (required for `R1` and `R6`), **but every finding must point to a line added or modified in the current diff**. Never flag or suggest cleanups for untouched legacy lines.
+* **Diff-anchored findings only:** You may read other repository files for context (required for `R1`, `R6`, and `R7`), **but every finding must point to a line added or modified in the current diff**. Never flag or suggest cleanups for untouched legacy lines.
 * **No nitpicks:** Skip formatting, whitespace, or bracket placement already handled by ESLint (`npm run lint`).
 * **No invented feedback:** If no rule above is clearly violated, return `No issues found.`
 * **Every finding is challengeable:** Do not treat any rule here as forbidding pushback—every item will go through Disprove-It-Fast and may be rejected with code or requirement proof.

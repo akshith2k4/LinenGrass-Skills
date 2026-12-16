@@ -1,6 +1,6 @@
 ---
 name: grill-me-all-at-once
-description: Use to stress-test requirements, user flows, or designs in one pass. Drafts the end-to-end user flow, asks step-level options upfront, and outputs a final user flow and decisions table.
+description: Use to stress-test requirements, user flows, or designs in one pass. Thinks like a product manager to draft the complete end-to-end user/operational flow, asks step-level options and critical decisions upfront, and outputs a final user flow and decisions table.
 disable-model-invocation: true
 metadata:
   author: LinenGrass
@@ -23,12 +23,19 @@ This variant removes the rounds. It maps the full design tree, then presents eve
 Before drafting the flow or writing a single question, inspect `docs/understanding/<area>.md` (if present), `docs/linengrass-business-context-operating-model-v1.1.md` (if present), and the repo (via sub-agents or tools) to resolve every fact you might need — existing flows, codebase patterns, config, dependencies, and prior art. Never ask the developer for something you can look up. The original skill states this directly: "Finding facts is your job, never the user's". Carry that rule forward.
 
 ### Step 2 — Design the Draft User / Operational Flow
-Before jumping into technical questions, think like a Product Manager and map the end-to-end **User / Operational Flow** step by step — **even when the task is backend-only** (for backend tasks, trace the operational/actor journey across triggers, APIs, state transitions, logistics, and downstream effects):
+Before jumping into technical questions, think like a Product Manager and map the complete end-to-end **User / Operational Flow** step by step — **even when the task is backend-only** (for backend tasks, trace the operational/actor journey across triggers, APIs, state transitions, logistics, and downstream effects). A Product Manager's job here is to understand the complete flow and ask questions whenever any part is unclear or ambiguous:
 
 1. **Start / Trigger:** How does the flow begin and who initiates it?
 2. **Onboarding / Setup:** What prerequisites, accounts, agreements, or configuration must exist before the flow can run?
 3. **Core Step-by-Step Journey:** What does each actor do next at each stage (requests, validations, logistics/ops handoffs, processing, notifications, completion, billing/settlement)?
 4. **Exceptions & Exit Paths:** Cancellations, retries, discrepancies, timeouts, or manual overrides.
+5. **Physical & Commercial Reality:** For every human/system handoff in the flow:
+   - Who receives what, and how do they **physically identify and separate** it? (A database link is not a physical separation method.)
+   - Are items **fungible** (interchangeable/pooled) or **non-fungible** (must return to the exact owner)? Classify explicitly; never assume a bulk/fungible flow applies to owner-specific items.
+   - What is the **commercial/document boundary**? Should this share an existing invoice/annexure/billing cycle/document with other service lines, or use separate ones? Base this on business/share rules (tax, cost center, ownership), never on a database unique constraint.
+   - If any of this is unclear or differs from an existing flow, mark it as a decision/question and ask the developer. Do not copy an existing flow's physical/commercial assumptions.
+
+**Ask critical decisions upfront:** Any decision with a large blast radius — changes to the user flow, ownership, commercial/billing boundaries, lifecycle ownership, reuse-vs-new, or a new capability/vertical — must be raised here as an explicit question (or marked Blocking) before planning. Do not leave it to be discovered mid-implementation. Keep questions generic (based on impact), not hardcoded to a specific feature; do not make the developer answer routine technical details.
 
 Apply the **Suggest vs. Ask rule** at every step:
 - **Step is clear** from business context or existing code → **suggest the default behavior** directly in the draft flow (mark `[Proposed default]`) so the developer can confirm or override without answering a separate question.
@@ -43,11 +50,14 @@ Identify every decision that hangs off the flow and plan, not just the first lay
 Group the questions into sections so the questionnaire is navigable, starting from the User Flow before moving to technical details:
 
 - **User Flow & Step Options** — ambiguous flow steps, onboarding prerequisites, actor handoffs, logistics/ops variations, and steps that could be skipped/deferred for later
+- **Physical & Commercial Reality** — handoff/separation method, fungible vs. non-fungible items, commercial/billing document boundaries, and other flow or ownership decisions with large blast radius
 - **Goal & Scope** — what problem, what success looks like, what is excluded
 - **Constraints** — deadlines, budgets, compliance, team capacity
 - **Technical Approach** — architecture, data model, integrations, failure modes (derived from the flow)
 - **Risks & Trade-offs** — what could go wrong, what is acceptable
 - **Edge Cases** — what happens at boundaries, under load, on error
+
+Prioritize explaining the important decisions upfront: high-impact flow/ownership/commercial/reuse choices should appear as clear questions now, while routine technical details should use recommendations instead of asking the developer to decide them.
 
 For every question in the tree, produce one numbered entry with four fields (tag flow-step questions with the step they belong to):
 
@@ -60,10 +70,10 @@ For every question in the tree, produce one numbered entry with four fields (tag
 
 Format each entry like this:
 
-❓ **Q1** — [Flow Step 2: Onboarding] Should guest laundry be enabled per hotel agreement or globally for all active properties?  
-   ➡ Recommended: Enabled per hotel agreement (matches existing service-line onboarding).  
-   🔗 Why: Determines whether onboarding setup and eligibility checks are needed before orders start.  
-   🧩 Depends on: none  
+❓ **Q1** — [Flow Step 2: Onboarding] Should this service be enabled per customer agreement or globally for all active properties?
+   - ➡ Recommended: Enabled per customer agreement (matches existing service-line onboarding).
+   - 🔗 Why: Determines whether onboarding setup and eligibility checks are needed before orders start.
+   - 🧩 Depends on: none
 
 ❓ **Q4** — [Technical] Should this be a new service or a module in the existing API?  
    ➡ Recommended: Module in the existing API.  
@@ -71,7 +81,7 @@ Format each entry like this:
    🧩 Depends on: Q1, Q2  
 
 ### Step 4 — Present Draft Flow and Questionnaire in One Message
-Output **both** the **Draft End-to-End User Flow** and the **complete questionnaire** in a single response, organized by section. Do not wait for answers between steps, sections, or questions.
+Output **both** the **Draft End-to-End User Flow** — including a short **Physical & Commercial Handoff** summary (who hands what to whom, how items are identified/separated, fungible vs. non-fungible, commercial/document boundary) — and the **complete questionnaire** in a single response, organized by section. Do not wait for answers between steps, sections, or questions.
 
 At the top, include a short instruction block:
 
@@ -95,7 +105,7 @@ After the developer replies:
 ### Step 6 — Confirm Shared Understanding
 Restate **both** artifacts and ask the developer to confirm:
 
-1. **Final User Flow** — the complete, numbered end-to-end flow reflecting all settled decisions (trigger/start → onboarding → step-by-step actor & logistics journey → completion/billing → key exceptions), with each step explicitly labeled **In Scope** or **Deferred (skipped for now)**.
+1. **Final User Flow** — the complete, numbered end-to-end flow reflecting all settled decisions (trigger/start → onboarding → step-by-step actor & logistics journey → completion/billing → key exceptions), including the confirmed physical handoffs, identification/separation method, fungible vs. non-fungible classification, and commercial/document boundary (shared vs. separate). Each step is explicitly labeled **In Scope** or **Deferred (skipped for now)**.
 2. **Settled Decisions Table** — compact table (`Question → Decision → Source: user / recommended / derived → Status`).
 
 The original skill's completion rule still applies: do not act until the user confirms shared understanding. Once confirmed, stop — the Final User Flow and decisions table feed `plan`, they are not permission to implement.
@@ -112,7 +122,7 @@ Deferred is not a dumping ground. If an unanswered question changes what gets bu
 
 ## Handoff
 After the developer confirms the Final User Flow and decisions table:
-1. Record the **Final User Flow** (with In Scope vs. Deferred steps) and the **Decisions Table** (`Question → Decision → Source → Status`) in the response.
+1. Record the **Final User Flow** (with In Scope vs. Deferred steps, plus the confirmed physical handoff/separation and commercial boundary summary) and the **Decisions Table** (`Question → Decision → Source → Status`) in the response.
 2. Stop. Do not create a branch, edit source, run implementation commands, or invoke the implement skill.
 3. State that the next step is the `plan` skill (preceded by `entity-domain-design` when backend domain modeling is required), which turns the confirmed User Flow and decisions into a phased plan document. Implementation begins only after that plan exists and the developer explicitly asks to execute it — and `implement` executes it one phase at a time, without discussion. This is why every flow step and question must be settled or explicitly deferred here.
 

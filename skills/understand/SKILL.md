@@ -85,6 +85,7 @@ Look for:
 Trace how the workflow moves end to end across actors and modules (even for backend-only areas):
 - **Start & onboarding/setup:** What initiates the flow and what prerequisites or onboarding must exist first?
 - **Step-by-step sequence:** What happens at each stage (requests, validations, state changes, logistics/ops handoffs, settlement/billing, completion, exceptions)?
+- **Physical & commercial handoffs:** For logistics, warehouse, or field flows, record who hands items to whom, whether items are interchangeable (fungible) or must return to the exact owner (non-fungible), how staff currently identify and separate items at each handoff, and where commercial document boundaries sit (shared vs. separate invoice/annexure/billing). Do not infer physical separability from database IDs.
 - **For new features or capabilities:** If the requested flow does not exist in code yet, trace the adjacent existing flows and touchpoints it plugs into, and note where the new user flow starts and diverges. Do not invent or design the new flow here — `grill-me-all-at-once` designs and settles it.
 
 #### Step 2.4 — Resolve your Phase 1 questions against the code
@@ -125,6 +126,7 @@ Write a concise brief to `docs/understanding/<area>.md`:
 ## Current operational / user flow
 1. [Actor / trigger] → [action / state] (source: code `path:line` / doc `path`)
 2. ...
+- **Physical & commercial handoffs:** [actors, fungible vs. non-fungible, how items are identified/separated, commercial document boundaries — source or "unknown"]
 - **For new capabilities:** [existing entry points / adjacent flows this connects to, and where the proposed flow begins]
 
 ## Architecture and dependencies
@@ -147,5 +149,6 @@ After saving the brief:
 
 ## Anti-Patterns
 - **Do not guess at business context**. If neither source answers a question, ask. Do not invent a rationale.
+- **Do not confuse database links with physical traceability**. A foreign-key column does not tell warehouse staff how to separate two owners' items on the floor.
 - **Do not write a generic architecture document**. Every claim must cite a specific file path and line, or a specific doc section.
 - **Do not skip tests**. Tests encode expected behavior more reliably than comments.

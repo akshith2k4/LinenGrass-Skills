@@ -71,12 +71,13 @@ Do not use for: exploratory work (use a spike), planning (use plan), or when the
 | **Plan document** | `docs/plans/YYYY-MM-DD-<task>.md` | Stop. Run the plan skill first. |
 | **Phases defined** | Plan's `## Phases` section | Stop. Route back to plan to group the tasks into phases. |
 | **No blocking questions** | Plan's `## Blocking questions` is empty | Stop. Route back to plan. |
+| **Reuse & domain-fit proof** | Plan's `## Reuse & domain-fit proof` section (Reality & Reuse Gate evidence) | Stop. Route back to `plan` (or `entity-domain-design` if the gate is missing) — do not implement a plan without completed reuse proof. |
 | **Deferred points classified** | Plan's `## Deferred / open points` | Do **not** stop. Execute around them and log anything you touch under `## Deviations`. |
 | **Signed-off test scope** | Plan's "Testing strategy & Developer Sign-Off" | Ask once, record the answer in the plan, then continue. |
 | **Clean working tree** | `git status --porcelain` is empty | Ask the user to commit the previous phase (or stash unrelated work); do not proceed. Each phase's diff must be reviewable in isolation. |
 | **Green baseline** | Existing tests pass on main/base, or the previous phase's recorded green result | Run the existing suite once on a fresh branch. If it is already red, surface that before branching — do not "fix it later". |
 
-A deferred item, an out-of-scope note, or an idea for later never fails this gate. Only a blocking question does.
+A deferred item, an out-of-scope note, or an idea for later never fails this gate. Only a missing reuse proof or a blocking question does.
 
 ## Resume Protocol (Run This First)
 
@@ -147,7 +148,8 @@ This is the core stage. Implement every task in the current plan phase before an
 Read the entire plan document end-to-end before writing a single line — later phases depend on the interfaces this one creates:
 
 - File map, all phases, dependencies, interfaces, data-flow, risks, rollback
-- Settled decisions and out-of-scope — these are binding
+- Reuse & domain-fit proof and settled decisions — these are binding
+- Out-of-scope — explicitly not yours to add
 - Deferred / open points — these are explicitly *not* yours to resolve
 - Testing strategy — note it, do not run it yet
 
