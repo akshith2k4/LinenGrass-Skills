@@ -102,6 +102,23 @@ graph LR
 
 Each stage is a hard gate: `understand` ends at the business understanding brief, confirmed Final User Flow, and Business Decisions Table; `plan` performs all technical discovery, reuse audit, technical questions, and major-change approvals (invoking `entity-domain-design` as its domain-modeling sub-skill when needed) and ends at the plan document. No stage rolls into implementation on its own. `implement` starts only when the developer explicitly asks to execute a saved plan, and it is local-only — it will not push, open a PR, or merge unless explicitly instructed.
 
+### Frontend Track (FLASH web first)
+
+A matching frontend track runs on top of the shared `implement`, `code-review`, and `session-done` skills:
+
+```mermaid
+graph LR
+    UF["understand-frontend\n(PM/UX discovery\nusers, roles, pipelines, flows)"] -->|"docs/understanding/<area>-ui.md\n(Final Flow + UX Decisions)"| PU["plan-ui\n(browser-observed flow,\nUI/state reuse gate, design)"]
+    PU -->|"docs/plans/YYYY-MM-DD-<slug>.md"| I["implement\n(one phase per run)"]
+    I --> CR["code-review"]
+    CR --> VF["verify-frontend\n(live browser verification)"]
+
+    classDef stage fill:#f8fafc,stroke:#334155,stroke-width:1.5px;
+    class UF,PU,I,CR,VF stage;
+```
+
+`understand-frontend` is strictly business/UX-only and traces every relevant user-facing pipeline and sub-pipeline just like `understand`. `plan-ui` opens the running UI in a browser first, completes the mandatory **UI Reuse & State Gate** (component/design-token/state/service reuse), proposes the per-screen UI and design, and writes the same phased, resumable plan contract. `verify-frontend` verifies the result live in a browser with screenshot, console, and network evidence and a capped fix-and-reverify loop.
+
 `implement` runs **one plan phase per session**, stops at the phase boundary, **stages** the changes (no commit) so the diff is reviewable, and ends with a fixed checklist report. The plan's progress log is the resume point, so a fresh session can pick up the next phase without re-reading the code. Because the plan is the spec, `implement` is designed to run on a low-cost model.
 
 ---
@@ -111,9 +128,12 @@ Each stage is a hard gate: `understand` ends at the business understanding brief
 | Skill | Canonical Manifest | Primary Responsibility | Input Gate | Output Artifact |
 | :--- | :--- | :--- | :--- | :--- |
 | **`understand`** | [`skills/understand/SKILL.md`](skills/understand/SKILL.md) | Business-only discovery: reads docs and code for business context, existing pipelines/sub-pipelines, and implicit business rules, then acts as a product manager to draft the end-to-end User/Operational Flow, ask all business questions upfront in one pass, and confirm the final flow and Business Decisions Table. No technical analysis. | Target module or business problem | `docs/understanding/<area>.md` (business vocabulary, current/final flow, Business Decisions Table) |
+| **`understand-frontend`** | [`skills/understand-frontend/SKILL.md`](skills/understand-frontend/SKILL.md) | PM/UX-style frontend discovery: finds users, roles & visibility, traces every relevant user-facing pipeline & sub-pipeline, maps current/Final User Flow and physical/commercial handoffs, captures user-visible state/copy expectations, and settles all business/UX questions upfront. Strictly non-technical. | Target frontend area or product problem | `docs/understanding/<area>-ui.md` (users/roles, pipelines, final flow, UX decisions table) |
 | **`plan`** | [`skills/plan/SKILL.md`](skills/plan/SKILL.md) | Builder/engineer stage: performs all technical discovery, maps every affected module/layer (mandatory Module & Layer Impact Map), checks reusability via the Reality & Reuse Gate (4-layer inspection + 3-pattern small-change test), asks all technical questions upfront, escalates major changes for explicit developer approval, invokes `entity-domain-design` as its domain-modeling sub-skill when needed, and produces a phased exact file-level blueprint without modifying source code. Read-only gatekeeper. | Understanding brief + confirmed Final User Flow + Business Decisions Table | `docs/plans/YYYY-MM-DD-<slug>.md` (confirmed flow summary, decisions, module impact map, reuse proof, phases, blocking vs. deferred points, progress log, deviations) |
+| **`plan-ui`** | [`skills/plan-ui/SKILL.md`](skills/plan-ui/SKILL.md) | Frontend builder/designer stage: opens the running UI in a browser to observe the real flow, audits code/design-system/component/state reuse via the mandatory UI Reuse & State Gate (with `ui-reuse-and-state-gate.md`), proposes per-screen UI & design (layout, components, tokens, states, a11y, responsive), asks all technical/design questions upfront, gets major-change approvals, and produces a phased frontend plan with an enumerated browser verification matrix. Read-only on source. | Confirmed `docs/understanding/<area>-ui.md` + running app/browser tool | `docs/plans/YYYY-MM-DD-<slug>.md` (design spec, screen & route impact map, UI/state reuse proof, phases, browser matrix, progress log, deviations) |
 | **`entity-domain-design`** *(sub-skill of `plan`)* | [`skills/entity-domain-design/SKILL.md`](skills/entity-domain-design/SKILL.md) | Domain-modeling sub-skill invoked by `plan` for backend changes touching entities, lifecycles, relationships, or domain boundaries. Classifies concepts, models ownership/lifecycles, and completes the mandatory Reality & Reuse Gate including the per-new-entity approval table. | `plan` technical audit + business brief | Approved domain model + completed Reality & Reuse Gate inside `plan` |
 | **`implement`** | [`skills/implement/SKILL.md`](skills/implement/SKILL.md) | Builds one plan phase per run on a dedicated local branch, verifies it, stages the changes for review, and reports in a fixed checklist format. Enforces strict anti-cheating rules. | Plan document + phases + no blocking questions + clean git tree + green baseline | Staged diff on a local branch + updated plan progress log |
+| **`verify-frontend`** | [`skills/verify-frontend/SKILL.md`](skills/verify-frontend/SKILL.md) | Live browser verification of frontend UI changes using a connected browser automation tool/MCP against the running app (zero secret exposure). Verifies roles, validation, loading/empty/error states, responsive behavior, console/network errors, captures screenshots as evidence, and runs a capped 3-attempt fix-and-reverify loop. | Frontend change set + plan/browser matrix + running app & browser tool | Verification results table with evidence + in-scope fixes |
 | **`session-done`** | [`skills/session-done/SKILL.md`](skills/session-done/SKILL.md) | Closing record for a finished session: problem, plan, human corrections/decisions, and what was actually implemented — cross-checked against the transcript/context, the plan logs, and git evidence. | Session wrapping up (invoked in-session) | `docs/sessions/YYYY-MM-DD-<slug>.md` |
 
 ---
@@ -126,6 +146,9 @@ Every skill in this repository is audited against static analysis rules, schema 
 | :--- | :---: | :---: | :---: | :---: |
 | **`plan`** | ✅ PASS (8/8) | ✅ Claude Code, Codex, Copilot CLI, Hermes, OpenClaw, OpenCode | **92.5 / 100** | **Grade A** |
 | **`understand`** | ✅ PASS (8/8) | ✅ Claude Code, Codex, Copilot CLI, Hermes, OpenClaw, OpenCode | **91.2 / 100** | **Grade A** |
+| **`understand-frontend`** | ✅ PASS (9/9) | ✅ Claude Code, Codex, Copilot CLI, Hermes, OpenClaw, OpenCode | **97.8 / 100** | **Grade A** |
+| **`plan-ui`** | ✅ PASS (9/9) | ✅ Claude Code, Codex, Copilot CLI, Hermes, OpenClaw, OpenCode | **97.8 / 100** | **Grade A** |
+| **`verify-frontend`** | ✅ PASS (9/9) | ✅ Claude Code, Codex, Copilot CLI, Hermes, OpenClaw, OpenCode | **100.0 / 100** | **Grade A** |
 | **`implement`** | ✅ PASS (8/8) | ✅ Claude Code, Codex, Copilot CLI, Hermes, OpenClaw, OpenCode | **95.0 / 100** | **Grade A** |
 | **`module-migration`** | ✅ PASS (10/10) | ✅ Claude Code, Codex, Copilot CLI, Hermes, OpenClaw, OpenCode | **100.0 / 100** | **Grade A** |
 

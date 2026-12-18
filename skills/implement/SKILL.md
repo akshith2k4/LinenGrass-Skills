@@ -71,7 +71,7 @@ Do not use for: exploratory work (use a spike), planning (use plan), or when the
 | **Plan document** | `docs/plans/YYYY-MM-DD-<task>.md` | Stop. Run the plan skill first. |
 | **Phases defined** | Plan's `## Phases` section | Stop. Route back to plan to group the tasks into phases. |
 | **No blocking questions** | Plan's `## Blocking questions` is empty | Stop. Route back to plan. |
-| **Reuse & domain-fit proof** | Plan's `## Reuse & domain-fit proof` section (Reality & Reuse Gate evidence) | Stop. Route back to `plan` (or `entity-domain-design` if the gate is missing) — do not implement a plan without completed reuse proof. |
+| **Reuse proof** (backend: `## Reuse & domain-fit proof`; frontend: `## UI & state reuse proof`) | Plan's reuse-proof section (Reality & Reuse Gate for backend / UI Reuse & State Gate for frontend) | Stop. Route back to `plan` (backend, or `entity-domain-design` if the gate is missing) or `plan-ui` (frontend) — do not implement a plan without completed reuse proof. |
 | **Deferred points classified** | Plan's `## Deferred / open points` | Do **not** stop. Execute around them and log anything you touch under `## Deviations`. |
 | **Signed-off test scope** | Plan's "Testing strategy & Developer Sign-Off" | Ask once, record the answer in the plan, then continue. |
 | **Clean working tree** | `git status --porcelain` is empty | Ask the user to commit the previous phase (or stash unrelated work); do not proceed. Each phase's diff must be reviewable in isolation. |
@@ -148,7 +148,7 @@ This is the core stage. Implement every task in the current plan phase before an
 Read the entire plan document end-to-end before writing a single line — later phases depend on the interfaces this one creates:
 
 - File map, all phases, dependencies, interfaces, data-flow, risks, rollback
-- Reuse & domain-fit proof and settled decisions — these are binding
+- Reuse proof (`## Reuse & domain-fit proof` for backend plans, `## UI & state reuse proof` for frontend plans) and settled decisions — these are binding
 - Out-of-scope — explicitly not yours to add
 - Deferred / open points — these are explicitly *not* yours to resolve
 - Testing strategy — note it, do not run it yet
@@ -237,6 +237,8 @@ Run the scope once against the complete phase implementation. Report:
 - The names of any failing or skipped tests
 - Whether skipped tests are skipped by the project (pre-existing) or by this change (new — must be justified)
 - Typecheck / lint result (if the project has them) — run them here, as part of this single verification pass, not during Stage 3
+
+**Frontend plans:** the plan's signed-off scope includes the commands recorded in its Testing strategy (for example `npm run build`, scoped ESLint on changed paths, `npm run test:run` when configured) — run those here. The plan's **UI / browser verification matrix** is for live browser verification with `verify-frontend` after implementation; do not claim live UI scenarios passed from static/unit tests, and note them as pending `verify-frontend` in the report. Still run any unit/model/service tests named by the plan's `Test case matrix`.
 
 ### Stage 5 — Test Integrity Rules (No Cheating)
 

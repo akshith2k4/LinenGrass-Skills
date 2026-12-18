@@ -1,6 +1,6 @@
 # Code Review Rules (Phase 1)
 
-> **For maintainers:** Add, edit, or delete rules below in plain English. The Reviewer Agent reads this file on every run and must cite a Rule ID (`R1`–`R7`) for every comment it makes.
+> **For maintainers:** Add, edit, or delete rules below in plain English. The Reviewer Agent reads this file on every run and must cite a Rule ID (`R1`–`R10`) for every comment it makes.
 
 ---
 
@@ -74,6 +74,42 @@
   * Deliberate, documented migrations or a consequential design decision explicitly approved with reuse proof/gate evidence in the plan.
   * Pre-existing legacy violations in lines the diff did not add or modify.
   * Small, clean extensions to an existing polymorphic contract/DTO where the existing seam is actually designed for that variation.
+
+### R8 — Frontend Component & Design-System Reuse
+* **Flag:**
+  * New page-specific components that duplicate an existing shared widget or pattern (`DataTable`, `FilterPanel`, `ConfirmDialog`, `CustomDrawer`, `ImageUploadPanel`, `StatusChip`, `MetricCard`, table/filter/drawer patterns) instead of extending the existing component with props/variants/slots or composing it. *(Read the repo and cite the existing component file as evidence.)*
+  * New bespoke loading/empty/error/status/confirmation UI when an existing shared component or neighboring pattern already represents it.
+  * Hardcoded colors, spacing, typography, or table chrome where `src/theme.js` or an existing design token/style pattern applies.
+  * Feature-specific names, flags, branches, or caller-specific formulas added into shared components/hooks/helpers (`components/common/`, shared dashboard/table widgets, shared utils) instead of generic props/variants/callbacks.
+* **Ignore:**
+  * Deliberate, documented migrations or a consequential reuse/new-component decision explicitly approved with UI Reuse & State Gate evidence in the plan.
+  * Pre-existing legacy components/patterns in lines the diff did not add or modify.
+  * Small, clean additive props/variants/slots on an existing shared component that preserve its defaults.
+
+### R9 — Frontend State Ownership & Side Effects
+* **Flag:**
+  * Server data copied into `useState`/local store/derived props, or duplicated across components, when an existing React Query hook/query cache owns it; or new manual fetch/cache logic beside existing query hooks.
+  * Mutations introduced in the diff that skip the existing query-key invalidation/hook pattern, leaving visible state stale. *(Cite the existing hook/query-key pattern as evidence.)*
+  * Derived state stored in state and synced with `useEffect` instead of computed from props/query data/model helpers.
+  * Effects introduced in the diff with missing cleanup or dependencies that cause loops, leaks, duplicate subscriptions, or stale closures.
+  * Business rules, status labels/transitions, validation, or permission rules reimplemented/duplicated inside components instead of using existing `models/`, `constants/`, `utils/` helpers or API-provided permissions/statuses.
+* **Ignore:**
+  * Simple local UI state (dialog/drawer open, active tab, selected row, draft input).
+  * Deliberate, documented mock/service-facade or page-state decisions approved in the plan.
+  * Pre-existing legacy patterns in lines the diff did not touch.
+
+### R10 — Frontend UX States, Accessibility & Responsiveness
+* **Flag:**
+  * New data-rendering UI that omits loading, empty, or error handling (blank screen/silent failure) where neighboring patterns handle these states.
+  * Unlabeled inputs or icon-only buttons, non-keyboard-accessible click handlers on non-interactive elements, missing error/helper association, color-only status meaning, or dialogs/drawers without accessible title/focus behavior introduced in the diff.
+  * Fixed widths/layouts that break the app's existing MUI breakpoint/sidebar/table behavior without a documented reason.
+  * Missing confirmation, disabled, or submitting feedback for destructive/async actions introduced in the diff.
+  * Raw internal enum/code identifiers shown to users where an existing label/status mapping exists, or terminology diverging from the repository's business vocabulary.
+  * New React/console errors or warnings from the changed code (e.g. missing `key`, controlled/uncontrolled input warnings, failed requests left unhandled).
+* **Ignore:**
+  * Pre-existing a11y/responsive/state debt in lines the diff did not add or modify.
+  * Documented design/scope decisions or deferred items explicitly approved in the plan.
+  * Behavior already handled by the existing MUI component/theme baseline.
 
 ---
 

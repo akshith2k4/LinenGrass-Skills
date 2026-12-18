@@ -1,0 +1,86 @@
+
+---
+
+# Global `verify-frontend` Setup Guide
+
+## 1. Connect a Browser Automation Tool
+
+Use any connected browser automation tool/MCP — **Playwright MCP**, **Chrome DevTools MCP**, or your harness's built-in browser. Pick one and configure it in your local machine config (never commit credentials/secrets to any repo).
+
+### Option A — Playwright MCP (works across harnesses)
+
+Requires Node.js 20+ and a Chromium/Chrome install (`npx playwright install chromium` if needed).
+
+**Antigravity (`~/.gemini/config/mcp_config.json`):**
+```json
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    }
+  }
+}
+```
+
+**OpenCode (`~/.config/opencode/opencode.jsonc`):**
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "playwright": {
+      "type": "local",
+      "command": ["npx", "-y", "@playwright/mcp@latest"],
+      "enabled": true
+    }
+  }
+}
+```
+
+### Option B — Chrome DevTools MCP
+
+```json
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest"]
+    }
+  }
+}
+```
+
+### Option C — Harness built-in browser
+
+If your harness already exposes browser automation tools (e.g., OpenCode browser tools, Antigravity browser), no extra MCP config is needed — just confirm the tools are in your live tool list.
+
+> **Predefined tool policy:** the skill uses the connected browser tool/MCP only for live UI verification. It never reads `.env`, never asks for credentials/tokens in chat, and never falls back to `curl`/ad-hoc fetch scripts.
+
+---
+
+## 2. Start the Frontend App Locally
+
+For FLASH (`linengrass-laundry-erp`):
+```bash
+cd linengrass-laundry-erp
+npm install
+npm run dev
+```
+
+- Keep required env/credentials in your own local `.env` (never share them in chat or commit them).
+- If the app needs private credentials to start, start it yourself in your terminal — the agent will not inspect `.env` or ask for secrets.
+- Sign in yourself in the browser session/profile the agent will use. If you need another role, switch accounts in the browser yourself before asking the agent to verify that role.
+
+---
+
+## 3. Reload & Verify Any Frontend Repo
+
+1. **Reload**:
+   - **Antigravity**: `Cmd + Shift + P` → `Developer: Reload Window`
+   - **OpenCode**: Restart `opencode`
+2. Confirm the dev server is running and the browser tool appears in the agent's tools.
+3. Optional: make sure `.tmp/` is in the target repo `.gitignore` if screenshots/evidence should be saved under `.tmp/verify-frontend/`.
+4. **Run verification** in any frontend repo:
+   > *"Use `verify-frontend` to verify my changes."*
+
+Combine with `verify-backend` when your change touches both UI and backend APIs/DB.

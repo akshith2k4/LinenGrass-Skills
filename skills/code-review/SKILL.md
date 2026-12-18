@@ -160,7 +160,7 @@ Spawn a **second fresh, isolated subagent** (do not reuse Agent 1's conversation
 2. Exact static/test verification commands and outcomes observed after the final edit.
 3. Current branch, base branch (`<base>`), and files in `git diff --name-only <base>...HEAD`.
 4. Links to `<rules_file>`, `.tmp/review_feedback.md`, and `.tmp/review_resolution.md`.
-5. **Required next-step reminder:** Explicitly tell the user they need to run the `verify-backend` skill (or `verify` if the change is frontend-only) to verify live behavior before pushing.
+5. **Required next-step reminder:** Explicitly tell the user they need to run `verify-backend` for backend changes, `verify-frontend` for frontend changes, or both for full-stack changes to verify live behavior before pushing.
 
 Ask for explicit approval before running `git push -u origin <branch>`. Once approved, push the branch and share the Bitbucket pull request creation URL/link (noting that Phase 1 ends when the PR reaches Shabari).
 
@@ -176,7 +176,7 @@ git check-ignore -q .tmp/review_feedback.md
 ## Limitations
 
 - Requires two isolated subagent contexts; cannot guarantee independent review if run in a single shared session.
-- Does not verify live runtime behavior or database state (use `verify-backend` or `verify` before pushing).
+- Does not verify live runtime behavior or database state (use `verify-backend` for backend changes or `verify-frontend` for frontend changes before pushing).
 
 ## Troubleshooting
 
