@@ -42,9 +42,11 @@ Do not use for trivial lookups ("where is this button used") — use Grep direct
 - Read-only access to the repository docs and frontend source
 - Business context: `docs/linengrass-business-context-operating-model-v1.1.md` (if missing and the sibling `understand` skill is installed, copy its `references/linengrass-business-context-operating-model-v1.1.md` into `docs/` and read it) plus repository business docs such as `docs/Business.md`, `CONTEXT.md`, and `README.md`
 - Optional existing business brief at `docs/understanding/<area>.md` — if present, read it and treat its confirmed Final User Flow and Settled Business Decisions as authoritative; do not re-ask them
-- **Backend frontend-handoff document (backend-driven features):** `docs/handoffs/<area>-frontend.md` — produced in the backend repo by the `frontend-handoff` skill and manually pasted here. When present, run **Mode A — Small grill from handoff**.
+- **Backend frontend-handoff document (backend-driven features):** `docs/handoffs/<area>-frontend.md` — produced in the backend repo by the `frontend-handoff` skill and manually pasted here. Check this **exact path** (you may list `docs/handoffs/` to see which handoff files were pasted) — do not scan the source code to locate it. When present, run **Mode A — Small grill from handoff**.
 
 ## Two Entry Modes
+
+Mode is chosen by checking the exact file `docs/handoffs/<area>-frontend.md` for the target area. If it is absent (or only other areas' handoffs exist in `docs/handoffs/`), run Mode B full discovery — never scan source files to hunt for a handoff.
 
 - **Mode A — Backend handoff (small grill):** `docs/handoffs/<area>-frontend.md` exists in the frontend repo. The backend has already settled the business flow, rules, decisions, existing-module impact and API contract. Read the handoff as authoritative and ask only **frontend-specific decisions** the backend cannot settle: screen-level roles/visibility, screens/entry points/navigation placement, UI states & copy, existing-module UI changes not yet settled, and approved-design / mockup-first review. Do **not** re-run full business discovery or re-ask decisions/API shapes already in the handoff. The brief records the handoff path, date and status.
 - **Mode B — Standalone frontend task (full discovery):** no handoff document (optional `docs/understanding/<area>.md` business brief may exist). Run the full frontend discovery phases below.
@@ -62,7 +64,7 @@ Use Glob to find:
 - `**/docs/understanding/**/*.md`
 - `**/CONTEXT.md`, `**/BUSINESS.md`, `**/DOMAIN.md`
 - `**/*.adr.md`, `**/docs/plans/**/*.md`
-- `**/docs/handoffs/**/*.md`
+- `docs/handoffs/**/*.md` (repo-root handoffs only — check `docs/handoffs/<area>-frontend.md` for the target area; do not search other folders/source for it)
 
 If an existing `docs/understanding/<area>.md` business brief exists, read its business vocabulary, existing pipelines, confirmed Final User Flow, and Business Decisions Table. Reuse settled decisions; list only gaps relevant to the frontend/UX as open questions.
 
