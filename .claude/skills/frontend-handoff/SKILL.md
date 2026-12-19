@@ -124,7 +124,7 @@ Write `docs/handoffs/<area>-frontend.md` using [the template](./references/front
 After saving, tell the developer:
 
 1. **Handoff path:** `docs/handoffs/<area>-frontend.md` — short summary (endpoint count, modules impacted, Draft vs Final).
-2. **Manual paste:** copy/paste this document into the frontend repo at `docs/handoffs/<area>-frontend.md`.
+2. **Manual paste:** copy/paste this document into the frontend repo — preferred `docs/handoffs/<area>-frontend.md`, but since paste is manual it may land anywhere; keep the first heading `# Frontend Handoff: <Area Name>` intact and tell the developer the frontend skills locate it via Grep for that heading across the codebase.
 3. **Then in the frontend repo:**
    - `understand-frontend` (handoff / small-grill mode — UI-only questions)
    - `plan-ui` (mock HTML + UI plan)

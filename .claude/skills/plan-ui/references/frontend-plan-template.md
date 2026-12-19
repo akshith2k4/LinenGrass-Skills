@@ -7,7 +7,7 @@ Use for `docs/plans/YYYY-MM-DD-<task-slug>.md`. Keep it tight: describe what cha
 
 **Problem statement:** [1–2 sentences]  
 **Frontend understanding brief:** `docs/understanding/<area>-ui.md` (full discovery Mode B, or small grill Mode A on top of a handoff)  
-**Backend frontend handoff (if backend-driven):** `docs/handoffs/<area>-frontend.md` — Final/Draft, backend commit `<hash>`  
+**Backend frontend handoff (if backend-driven):** `<actual located handoff path>` (usually `docs/handoffs/<area>-frontend.md`) — Final/Draft, backend commit `<hash>`  
 **Confirmed user/UX flow:** `docs/understanding/<area>-ui.md` → Final User Flow (+ handoff business flow in Mode A)  
 **Business/UX decisions (from understand-frontend):** [path or inline table]  
 **Existing business brief (if any):** `docs/understanding/<area>.md`  

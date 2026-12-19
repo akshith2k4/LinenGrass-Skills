@@ -28,7 +28,7 @@ Read-only on source. Do not create, edit, delete, move, or copy source files. Do
 ## When to Use
 
 - `understand-frontend` produced `docs/understanding/<area>-ui.md` with a confirmed Final User Flow and decisions table (Mode B full discovery) or small-grill UX decisions on top of a backend handoff (Mode A)
-- A backend `frontend-handoff` document has been pasted at `docs/handoffs/<area>-frontend.md` (backend-driven feature) — it is the authoritative business/API contract for the plan
+- A backend `frontend-handoff` document has been pasted somewhere in this repo (backend-driven feature; usually `docs/handoffs/<area>-frontend.md`) — locate it with Grep for `# Frontend Handoff:` and treat it as the authoritative business/API contract for the plan
 - A frontend feature, screen, flow, form, table, dialog/drawer, or navigation change needs a UI design and implementation plan
 - Component/state/design-system reuse, API/service usage, or technical approach must be settled before implementation
 
@@ -53,7 +53,7 @@ A plan is only as good as the context it rests on. Validate every required input
 | :--- | :--- | :--- |
 | **Problem statement** (1–2 sentences) | User, or the understanding brief | Ask for it in one sentence. Do not proceed. |
 | **Frontend understanding brief** | `docs/understanding/<area>-ui.md` (full discovery Mode B, or small-grill Mode A on top of a handoff) | Run `understand-frontend` on the target area first. |
-| **Backend frontend-handoff document** *(backend-driven features)* | `docs/handoffs/<area>-frontend.md` — exact path, produced by backend `frontend-handoff` and manually pasted into this repo (check this path only; do not scan the codebase for it) | Ask the developer to copy `docs/handoffs/<area>-frontend.md` from the backend repo (or confirm this is a frontend-only task). Never invent the API contract it should contain. |
+| **Backend frontend-handoff document** *(backend-driven features)* | Typically `docs/handoffs/<area>-frontend.md` — produced by backend `frontend-handoff` and **manually pasted somewhere into this repo**; locate it by checking that path first, then **Grep the whole codebase for `# Frontend Handoff:`** (and/or Glob `**/*handoff*.md`) and pick the matching area/feature document. Record its actual located path in the plan header. If several/ambiguous, ask the developer which file. | Ask the developer to copy the handoff document from the backend repo / tell you where it was pasted (or confirm this is a frontend-only task). Never invent the API contract it should contain. |
 | **Confirmed user flow & UX decisions** | `understand-frontend` output (+ handoff's business flow/decisions when Mode A): Final User Flow + Roles & Visibility + decisions table | Run `understand-frontend` first. |
 | **Existing-module impact list + design/review expectation** | Understanding brief: `Existing module impact` table and `Design & review expectation` | Run `understand-frontend` first. Do not proceed on prose-only touchpoints — every existing module the flow touches must be classified. |
 | **Existing business brief** *(optional)* | `docs/understanding/<area>.md` | Proceed with `-ui` brief; read business docs directly if needed. |
@@ -61,7 +61,7 @@ A plan is only as good as the context it rests on. Validate every required input
 | **UI & state reuse proof + design/UX spec** *(produced inside this skill)* | Completed **UI Reuse & State Gate** + design proposal + developer approval | Complete during Phases 3–5 and get approval before locking tasks in Phase 5. |
 | **Browser access & running app** | Connected browser tool + app URL / user-started dev server | Stop and ask the developer to start the app or connect the browser tool; record approved code-only fallback if explicitly allowed. |
 
-Record the source of each input in the plan header so the plan is auditable. When a backend frontend-handoff document exists, it is the authoritative source for business flow, rules, statuses/enums, permissions and the API contract; the `-ui` brief is the frontend small-grill addendum on top of it. If a business/UX decision from `understand-frontend` is marked **Blocking**, stop and route back to `understand-frontend` before proceeding.
+Record the source of each input and the handoff's **actual located path** in the plan header so the plan is auditable. When a backend frontend-handoff document exists, it is the authoritative source for business flow, rules, statuses/enums, permissions and the API contract; the `-ui` brief is the frontend small-grill addendum on top of it. If a business/UX decision from `understand-frontend` is marked **Blocking**, stop and route back to `understand-frontend` before proceeding.
 
 ## Browser Tool Policy (Strict)
 
@@ -150,7 +150,7 @@ Record for every affected screen/route/surface:
 - **Existing-module change gate:** every existing module/screen named in the brief's `Existing module impact` must appear here with an explicit classification: `changes in module` / `display-only reference` / `reused unchanged` / `deferred (developer-approved)`. The plan rows must match the brief's classification. If a flow step is executed in that module (e.g., driver acts in Trips, warehouse acts in Warehouse Jobs, partner return recorded in Wash Requests), the plan cannot mark it untouched or put it only in `## Out of scope`: either include the change (reuse gate + API contract + tests/browser rows for that module) or raise a **Blocking** question and route back to `understand-frontend` / ask the developer. Any narrowing of a confirmed-flow touchpoint to display-only/no-change requires explicit developer sign-off recorded in the decisions/Deferred points, never silently in `Out of scope`.
 
 #### Step 4.5 — API contract & data-layer check
-- **If `docs/handoffs/<area>-frontend.md` exists, read it first:** its endpoints, request/response bodies, statuses/enums, permissions, error shapes and existing-module impact are the **authoritative contract** for `plan-ui`. Map every UI action/field to the documented endpoint/field; do not invent endpoints/fields and do not plan a mock-only UI when the real contract is provided.
+- **Locate and read the backend frontend-handoff document first** (check `docs/handoffs/<area>-frontend.md`; if not there, **Grep the whole codebase for `# Frontend Handoff:`** / Glob `**/*handoff*.md` since manual paste may put it in another folder; use the match for this area and record its actual path): its endpoints, request/response bodies, statuses/enums, permissions, error shapes and existing-module impact are the **authoritative contract** for `plan-ui`. Map every UI action/field to the documented endpoint/field; do not invent endpoints/fields and do not plan a mock-only UI when the real contract is provided.
 - If a UI action needs an endpoint/field missing from the handoff (or marked Deferred/Missing), raise a **Blocking** question (ask the developer/backend to update the handoff) or propose a documented mock/fixture fallback **only** with explicit approval and a clear contract/cleanup path.
 - Inspect existing service methods, endpoint paths, request/response field usage, error shapes, and hooks the screens already use (`apiService` interceptors, auth token, `X-Company-ID`, `dcid` scoping via `meta: { includeDcid: true }` or current pattern) and compare them with the handoff contract.
 - Frontend consumes backend contracts; **never invent a backend endpoint or field**.
@@ -168,7 +168,8 @@ Record for every affected screen/route/surface:
 - Change a settled business/UX rule, flow, or scope silently — surface contradictions and route back to `understand-frontend` or ask the developer
 - Put a module named as a confirmed-flow touchpoint into `## Out of scope` without explicit developer sign-off and an updated brief
 - Skip the design-assets check or start code phases without the agreed visual mockup approval
-- Ignore a provided `docs/handoffs/<area>-frontend.md` contract or build a mock-only UI when the real backend contract is available
+- Ignore a provided frontend-handoff document (wherever it was pasted/located) or build a mock-only UI when the real backend contract is available
+- Assume the manually pasted handoff is only at `docs/handoffs/` — locate it with Grep across the whole codebase and record the actual path
 
 ### Phase 5 — Design the UI, Technical Decisions & Approvals
 
