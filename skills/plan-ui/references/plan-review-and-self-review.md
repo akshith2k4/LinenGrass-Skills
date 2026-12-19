@@ -29,6 +29,7 @@ Reuse & state-fit proof (concise — new vs. reused):
 - State ownership: <server state in React Query / URL / form / context; permissions display-only vs backend>
 - Capability / future variation: <credible related cases and reusable props/variants/config, or "not applicable">
 - Consequential decisions needing developer approval: <design/reuse/state/API/navigation decisions with large blast radius, or "None">
+- Existing-module impact & visual approval: <modules changing vs display-only/untouched/deferred per brief; approved design or mockup-first Phase 0 + sign-off gate>
 
 Success criteria:
 - AC-1: <observable outcome> — verified by <command/browser check>
@@ -80,6 +81,9 @@ Run this checklist against the written plan. If any item fails, fix the plan bef
 - [ ] Every need has a three-way reuse decision recorded (extend existing / small reusable change / new with proof)
 - [ ] Every proposed new route, shared component, state pattern, token, or dependency references its gate row and explains why reuse/extend failed; quantitative `grep` usage count and 3-pattern check included
 - [ ] Every new shared component/route/pattern was explicitly approved by the developer with alternatives, trade-offs, recommendation, and per-item sign-off
+- [ ] **Every existing module/touchpoint from the brief appears with a classification matching the brief** (changes in module / display-only / untouched / deferred); no confirmed-flow touchpoint sits silently in `## Out of scope` or is narrowed without developer approval
+- [ ] **Design assets checked:** `## Design & visual approval` recorded; if mockup-first, Phase 0 mockup path + owner review gate precedes code phases
+- [ ] Every `changes in module` existing module has test/browser rows verifying the new entries/actions there (and the cross-module handoff)
 - [ ] **Design spec complete** for every affected screen: layout, components, tokens, states table, fields/validation, interaction/feedback, responsive, accessibility, copy, data/permission source
 - [ ] All user-visible states covered (loading, empty, error, no-permission, validation, submitting, success) and reusable representation identified
 - [ ] State ownership explicit and single-owner: server state in React Query/hooks, URL/page/form/context state reused; no duplicated server state

@@ -108,6 +108,10 @@ For each pipeline and sub-pipeline, capture in business language:
 
 For new features or capabilities: trace the adjacent existing flows and touchpoints the new flow plugs into, and note where the proposed flow starts, diverges, or hands off. Phase 3 designs and settles the new flow.
 
+**Existing-module impact (mandatory):** Every existing product module/screen the flow plugs into (e.g., Logistics/Trips, Wash Requests, Warehouse Jobs, Billing, Orders — whatever the flow actually touches) must be listed explicitly and turned into a per-module decision for the developer: **does that module itself change** (what users see/do/actions there), is it reused unchanged, is it display-only reference, or is it explicitly deferred? Never leave a touchpoint only as prose in the brief, and never assume a new section/page means the existing modules stay untouched. If a flow stage happens in an existing module (driver acts in Trips, warehouse acts in Warehouse Jobs, partner return recorded in Wash Requests), ask which module owns the action and whether it changes before proposing a standalone screen. Record the answers in the brief under "Existing module impact".
+
+**Design & review expectation:** Ask whether approved designs exist for this area (Figma link / design docs / screenshots) and — when none exist — whether a visual mockup/wireframe must be produced and approved **before** frontend code changes, or whether code-only is approved. Record the answer in the brief; `plan-ui` decides how to produce the mockup.
+
 #### Step 2.4 — Resolve Phase 1 questions against the code
 Go through the list from Phase 1. Cross off any question the code or existing brief answers. Keep the rest.
 
@@ -140,6 +144,8 @@ Identify every business/UX decision that hangs off the flow, not just the first 
 Group questions into sections so the questionnaire is navigable:
 - **Users, Roles & Visibility** — actors, role permissions, hidden/disabled actions, device/context
 - **User Flow & Step Options** — ambiguous flow steps across pipelines/sub-pipelines, prerequisites, actor handoffs, optional/deferrable steps
+- **Existing Module Impact** — for every existing module/screen the flow touches: does that module itself change (what appears/actions exist there, who acts there), is it reused unchanged, display-only reference, or explicitly deferred? Ask per module whenever the flow names it as a touchpoint
+- **Design & Review** — is an approved design (Figma link/spec/screenshots) available; if none exists, must a visual mockup be produced and approved before frontend code changes, or is code-only approved?
 - **Information, Copy & States** — required info, terminology, messages, expected loading/empty/error/no-permission/success/confirmation behavior
 - **Physical & Commercial Reality** — identification/separation evidence, fungible vs. non-fungible, commercial/billing document boundary
 - **Goal & Scope** — what problem, what success looks like, what is excluded
@@ -173,7 +179,7 @@ Format each entry like this:
 
 ### Phase 4 — Present Draft Flow and Questionnaire in One Message
 
-Output **both** the **Draft End-to-End User Flow** — covering every relevant pipeline and sub-pipeline stage, users/roles/visibility, and a short **Physical & Commercial Handoff** summary — and the **complete business/UX questionnaire** in a single response, organized by section. Do not wait for answers between steps, sections, or questions.
+Output **both** the **Draft End-to-End User Flow** — covering every relevant pipeline and sub-pipeline stage, users/roles/visibility, a short **Physical & Commercial Handoff** summary, and the **existing modules the flow touches** — and the **complete business/UX questionnaire** in a single response, organized by section (including the **Existing Module Impact** and **Design & Review** sections). Do not wait for answers between steps, sections, or questions.
 
 At the top, include a short instruction block:
 
@@ -203,6 +209,7 @@ Restate **both** artifacts and ask the developer to confirm:
 1. **Final User Flow** — the complete numbered end-to-end flow reflecting all settled decisions (users/roles → trigger/onboarding → step-by-step journey across every pipeline and sub-pipeline → completion/billing → key exceptions), including confirmed physical handoffs, identification/separation method, fungible vs. non-fungible classification, commercial/document boundary, and user-visible state/copy expectations. Each step is explicitly labeled **In Scope** or **Deferred**.
 2. **Roles & Visibility Matrix** — pipeline stage × role × what they see / what they can do.
 3. **Business/UX Decisions Table** — compact table (`Question → Decision → Source: user / recommended / derived → Status`).
+4. **Existing Module Impact & Design Review** — per-module table (module/screen → what changes there → actor → In Scope / Deferred / Untouched) plus the approved-design / mockup-first decision. Every module named as a flow touchpoint must appear; nothing only in prose.
 
 Do not act until the developer confirms shared understanding. Once confirmed, stop — these artifacts feed `plan-ui`; they are not permission to implement.
 
@@ -254,6 +261,15 @@ Write a concise **business/UX-only** brief to `docs/understanding/<area>-ui.md`:
 - **Physical & commercial handoffs summary:** [who hands what to whom, identification/separation, fungible vs. non-fungible, evidence]
 - **Commercial/document boundary:** [shared vs. separate invoice/annexure/billing cycle]
 - **User-visible state & copy expectations:** [loading, empty, error, no-permission, validation, confirmation, success — in business language]
+
+## Existing module impact (confirmed YYYY-MM-DD)
+| Existing module / screen | What changes there (users see / do) | Actor / role | In Scope / Deferred / Untouched | Source |
+|---|---|---|---|---|
+| ... | ... | ... | ... | ... |
+
+## Design & review expectation (confirmed YYYY-MM-DD)
+- **Approved design assets:** [Figma link / design docs / none]
+- **Visual mockup before code:** [Required — produce & get approval in `plan-ui` before implementation / Not required — code-only approved]
 
 ## Business/UX rules discovered
 - [rule] — source: doc `path` / code `path:line` (evidence only; no implementation analysis)
@@ -312,11 +328,14 @@ Output path: `docs/understanding/discrepancies-ui.md`.
 - **Do not invent new nouns for existing business concepts.** Use repository business vocabulary.
 - **Do not guess roles, permissions, or policies.** If docs/code do not answer it, ask.
 - **Do not skip confirmation.** Proposed defaults and recommendations must be confirmed before handing off to `plan-ui`.
+- **Do not leave cross-module touchpoints as prose only.** Every existing module the flow touches gets a per-module change / unchanged / display-only / deferred decision asked of the developer and recorded in the `Existing module impact` table.
+- **Do not let a new section silently replace required changes in existing modules.** A new route/screen is not a reason to leave Logistics/Trips, Wash Requests, Warehouse Jobs, or any other touched module untouched.
+- **Do not skip asking whether a visual mockup/design must be approved before code** when no approved design assets exist for the area.
 
 ## Handoff
 
-After saving the brief and the developer confirms the Final User Flow, Roles & Visibility Matrix, and Decisions Table:
+After saving the brief and the developer confirms the Final User Flow, Roles & Visibility Matrix, Decisions Table, Existing Module Impact, and Design & Review decisions:
 
-1. Report the brief path, the confirmed Final User Flow, the Roles & Visibility Matrix, the Decisions Table, and any open business/UX questions still awaiting the developer.
+1. Report the brief path, the confirmed Final User Flow, the Roles & Visibility Matrix, the Decisions Table, the Existing Module Impact table, the Design & Review decision, and any open business/UX questions still awaiting the developer.
 2. Stop. This skill ends at the business/UX understanding brief and confirmed decisions — do not create a branch, edit source, design screens, or start implementing.
 3. State that the next step is `plan-ui`, which opens the running UI in a browser, audits component/state reuse, proposes the UI and design, asks technical/design questions, and produces the phased plan. Do not invoke `plan-ui` automatically unless the developer asks.

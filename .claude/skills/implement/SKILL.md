@@ -72,12 +72,14 @@ Do not use for: exploratory work (use a spike), planning (use plan), or when the
 | **Phases defined** | Plan's `## Phases` section | Stop. Route back to plan to group the tasks into phases. |
 | **No blocking questions** | Plan's `## Blocking questions` is empty | Stop. Route back to plan. |
 | **Reuse proof** (backend: `## Reuse & domain-fit proof`; frontend: `## UI & state reuse proof`) | Plan's reuse-proof section (Reality & Reuse Gate for backend / UI Reuse & State Gate for frontend) | Stop. Route back to `plan` (backend, or `entity-domain-design` if the gate is missing) or `plan-ui` (frontend) — do not implement a plan without completed reuse proof. |
+| **Existing-module impact alignment** *(frontend plans)* | Brief's `Existing module impact` table vs plan's Screen & Route Impact Map / `## Existing module impact` | Stop. Route back to `plan-ui` if a brief touchpoint marked `changes in module` is missing from the plan, marked untouched/display-only, or deferred without recorded developer sign-off. Do not execute around it. |
+| **Visual mockup approval (mockup-first plans)** | Plan's `## Design & visual approval` / Phase 0 | Do not start code phases until Phase 0 mockup approval is recorded in `## Progress log`. |
 | **Deferred points classified** | Plan's `## Deferred / open points` | Do **not** stop. Execute around them and log anything you touch under `## Deviations`. |
 | **Signed-off test scope** | Plan's "Testing strategy & Developer Sign-Off" | Ask once, record the answer in the plan, then continue. |
 | **Clean working tree** | `git status --porcelain` is empty | Ask the user to commit the previous phase (or stash unrelated work); do not proceed. Each phase's diff must be reviewable in isolation. |
 | **Green baseline** | Existing tests pass on main/base, or the previous phase's recorded green result | Run the existing suite once on a fresh branch. If it is already red, surface that before branching — do not "fix it later". |
 
-A deferred item, an out-of-scope note, or an idea for later never fails this gate. Only a missing reuse proof or a blocking question does.
+A deferred item, an out-of-scope note, or an idea for later never fails this gate. Only a missing reuse proof, a blocking question, a brief existing-module touchpoint missing/misaligned in the plan, or an unapproved mockup-first gate does. Never put a confirmed-flow module the plan dropped into `## Deviations` to proceed — stop and route back.
 
 ## Resume Protocol (Run This First)
 

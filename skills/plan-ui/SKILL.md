@@ -23,7 +23,7 @@ Turn a confirmed frontend understanding brief (`docs/understanding/<area>-ui.md`
 
 The plan must be specific enough that an engineer with zero context can execute it task by task, list every test and browser case, define observable success criteria, and trace every change to a stated problem, confirmed UX decision, or settled technical decision.
 
-Read-only on source. Do not create, edit, delete, move, or copy source files. Do not install packages. Do not change git state. The only permitted writes are the plan document at `docs/plans/YYYY-MM-DD-<task-slug>.md` and optional browser evidence under `.tmp/plan-ui/` when `.tmp/` is gitignored.
+Read-only on source. Do not create, edit, delete, move, or copy source files. Do not install packages. Do not change git state. The only permitted writes are the plan document at `docs/plans/YYYY-MM-DD-<task-slug>.md`, optional browser evidence under `.tmp/plan-ui/` when `.tmp/` is gitignored, and — only when mockup-first is approved — a self-contained visual mockup artifact under `docs/mockups/<slug>.html` (never under `src/`).
 
 ## When to Use
 
@@ -53,6 +53,7 @@ A plan is only as good as the context it rests on. Validate every required input
 | **Problem statement** (1–2 sentences) | User, or the understanding brief | Ask for it in one sentence. Do not proceed. |
 | **Frontend understanding brief** | `docs/understanding/<area>-ui.md` | Run `understand-frontend` on the target area first. |
 | **Confirmed user flow & UX decisions** | `understand-frontend` output: Final User Flow + Roles & Visibility + decisions table | Run `understand-frontend` first. |
+| **Existing-module impact list + design/review expectation** | Understanding brief: `Existing module impact` table and `Design & review expectation` | Run `understand-frontend` first. Do not proceed on prose-only touchpoints — every existing module the flow touches must be classified. |
 | **Existing business brief** *(optional)* | `docs/understanding/<area>.md` | Proceed with `-ui` brief; read business docs directly if needed. |
 | **Explicit out-of-scope** | Problem statement or decisions table | Ask once. If still unclear but does not change what gets built, record as a deferred open point. Stop only for genuine blockers. |
 | **UI & state reuse proof + design/UX spec** *(produced inside this skill)* | Completed **UI Reuse & State Gate** + design proposal + developer approval | Complete during Phases 3–5 and get approval before locking tasks in Phase 5. |
@@ -144,17 +145,25 @@ Record for every affected screen/route/surface:
 - Include unchanged-but-affected shared components, hooks, services, or neighboring screens whose contract/appearance is touched.
 - State whether the change respects layer boundaries and existing patterns, or is a deliberate incremental improvement with any legacy inconsistency recorded explicitly.
 - Treat this map as input to the technical/design questions and the file map. Every new or changed shared seam must stay generic/provider-language.
+- **Existing-module change gate:** every existing module/screen named in the brief's `Existing module impact` must appear here with an explicit classification: `changes in module` / `display-only reference` / `reused unchanged` / `deferred (developer-approved)`. The plan rows must match the brief's classification. If a flow step is executed in that module (e.g., driver acts in Trips, warehouse acts in Warehouse Jobs, partner return recorded in Wash Requests), the plan cannot mark it untouched or put it only in `## Out of scope`: either include the change (reuse gate + API contract + tests/browser rows for that module) or raise a **Blocking** question and route back to `understand-frontend` / ask the developer. Any narrowing of a confirmed-flow touchpoint to display-only/no-change requires explicit developer sign-off recorded in the decisions/Deferred points, never silently in `Out of scope`.
 
 #### Step 4.5 — API contract & data-layer check
 - Inspect existing service methods, endpoint paths, request/response field usage, error shapes, and hooks the screens already use (`apiService` interceptors, auth token, `X-Company-ID`, `dcid` scoping via `meta: { includeDcid: true }` or current pattern).
 - Frontend consumes backend contracts; **never invent a backend endpoint or field**. If a required endpoint/service/DTO field does not exist or is unverified, list it as a Blocking question for the developer, or propose a documented mock/fixture fallback **only** with explicit approval and a clear contract/cleanup path.
 - Record query keys/invalidation, form schemas/validation, derived display values, and error presentation in the plan.
 
-#### Step 4.6 — Do not
+#### Step 4.6 — Design assets & mockup-first check
+- Check repo/docs for approved designs (Figma links, design docs, screenshots) covering every affected screen/module. Record the result in the plan.
+- If the brief's `Design & review expectation` says mockup-first — or no approved design exists and the change touches UI — confirm with the developer before locking tasks: (a) approved design/link provided, (b) produce a visual mockup for review & sign-off **before** implementation (mockup-first), or (c) code-only with explicit approval.
+- If mockup-first: add a **Phase 0 — Visual mockup & owner review** ahead of all code phases. Produce a clickable HTML mockup (self-contained, offline-safe) at `docs/mockups/<slug>.html` covering every affected screen and every existing-module change (the new rows/cards/actions must be visible there), using the app's observed look/patterns and annotated changed areas. Record the mockup path and the approval status/gate in the plan; implementation phases start only after that approval is recorded.
+
+#### Step 4.7 — Do not
 - Trust remembered line numbers without re-reading
 - Include an "audit the codebase" task in the plan — the audit happens now
 - Design without completing the Screen & Route Impact Map and UI Reuse & State Gate
 - Change a settled business/UX rule, flow, or scope silently — surface contradictions and route back to `understand-frontend` or ask the developer
+- Put a module named as a confirmed-flow touchpoint into `## Out of scope` without explicit developer sign-off and an updated brief
+- Skip the design-assets check or start code phases without the agreed visual mockup approval
 
 ### Phase 5 — Design the UI, Technical Decisions & Approvals
 
@@ -167,11 +176,12 @@ After Phases 3–4 and the design proposal, present the complete **technical/des
 - **Components, states & reuse** — extend vs. small reusable change vs. new with exact `grep` counts and 3-pattern results; state ownership; capability/future variation
 - **Data, API & mock** — existing service/endpoint contract, missing contract blockers, mock/fixture approval, query keys/invalidation, form validation approach
 - **Architecture & boundaries** — surfaces/layers affected, shared component APIs (provider-language), navigation/sidebar/route placement, cross-feature dependencies — grounded in the Screen & Route Impact Map
+- **Cross-module impact & visual scope** — confirm every existing module the flow touches (changes in module vs. display-only vs. untouched vs. deferred) matching the brief; confirm the mockup-first/approved-design decision and mockup sign-off flow. Any narrowing of a brief touchpoint or skipping the agreed mockup is a Blocking question, never a silent default
 - **Technical risks, trade-offs & edge cases** — what could break, regressions, error boundaries, slow/failing APIs, permission/role gaps, responsive constraints
 
 For every question use four fields: **Question**, **Recommended answer** (grounded in audit/browser evidence), **Why this matters**, **Depends on**. Resolve answers in one follow-up: check dependency conflicts, fill non-dependent blanks with recommendations (except any un-audited reuse/new hint, which stays **Pending audit** until gate evidence exists), capture skipped items as `Deferred`, and ask only genuinely blocked questions.
 
-**Major-change escalation (ask the developer):** Whenever discovery/design changes any major thing — new route/page, new shared component/design pattern/design token/theme change, new dependency/library, new state-management approach, new API contract/mock fallback, navigation/layout change, significant cross-feature refactor, conflict with a settled business/UX decision — **stop and ask the developer** with alternatives, trade-offs, and a recommendation before locking it into tasks. For any proposed new shared component/route/pattern, show the closest existing component/pattern, exact `grep` usage count, why all 3 small-change patterns failed (add prop/variant/slot; extend shared pattern/config/token; compose existing pieces), and require explicit per-item sign-off. Routine implementation details resolved from the guidelines and existing code are decided in the plan without asking.
+**Major-change escalation (ask the developer):** Whenever discovery/design changes any major thing — new route/page, new shared component/design pattern/design token/theme change, new dependency/library, new state-management approach, new API contract/mock fallback, navigation/layout change, significant cross-feature refactor, conflict with a settled business/UX decision, re-classifying a confirmed-flow touchpoint to display-only/out-of-scope, or skipping a required mockup-first review — **stop and ask the developer** with alternatives, trade-offs, and a recommendation before locking it into tasks. For any proposed new shared component/route/pattern, show the closest existing component/pattern, exact `grep` usage count, why all 3 small-change patterns failed (add prop/variant/slot; extend shared pattern/config/token; compose existing pieces), and require explicit per-item sign-off. Routine implementation details resolved from the guidelines and existing code are decided in the plan without asking.
 
 Record every technical/design decision with status:
 
@@ -200,7 +210,7 @@ Record every technical/design decision with status:
    - **UI states** — loading, empty, error, no-permission, submitting/disabled, success.
    - **Regressions** — existing behavior/screens the change could break.
    No "etc.", "similar scenarios", or "cover the edge cases": write out every case. A case that cannot be automated is still listed, marked excluded with reason and how it is verified manually (or in the browser matrix).
-2. **UI / browser verification matrix:** ID | Route/screen | Role | State / viewport | Action | Expected result | Evidence method (screenshot/console/network). Cover every screen, role, state, and responsive target.
+2. **UI / browser verification matrix:** ID | Route/screen | Role | State / viewport | Action | Expected result | Evidence method (screenshot/console/network). Cover every screen, role, state, and responsive target — including every existing module marked `changes in module` in the Screen & Route Impact Map (verify the new rows/cards/actions there and the cross-module handoff), plus regression rows for adjacent `untouched` modules.
 3. Map cases to tasks: every task names its TC IDs; every TC maps to a task.
 4. Name exact verification commands and expected results (e.g., `npm run build`, `npx eslint <changed paths>`, `npm run test:run` if configured, `npm run dev` + browser check).
 
@@ -213,7 +223,7 @@ Record every technical/design decision with status:
   | AC-1 | [observable, binary outcome — e.g., "empty filter result shows the empty state with Reset and no console errors"] | `command` / browser check → expected result |
 
 #### Step 5.6 — Group Tasks into Phases
-`implement` runs one phase per session and stops at the boundary. Each phase must be:
+`implement` runs one phase per session and stops at the boundary. When mockup-first is approved, **Phase 0 — Visual mockup & owner review** precedes all code phases and must record approval before Phase 1 starts; the mockup phase is independently verifiable (artifact path + review approval recorded). Each phase must be:
 - **Independently implementable** — no dependency on a later phase
 - **Independently verifiable** — names the command/browser check that proves it done
 - **Session-sized** — fits comfortably in one agent session; split if >~40% of a budget
@@ -251,6 +261,8 @@ At minimum, confirm:
 - [ ] UI Reuse & State Gate is complete with three-way reuse decisions, `grep` counts, 3-pattern checks, and developer approval for every new route/shared component/pattern/token/dependency
 - [ ] Design spec is complete for every affected screen (layout, components, tokens, states, fields/validation, interaction, responsive, accessibility, copy, data/permission source)
 - [ ] State ownership is single-owner; states are covered and reusable; API contracts checked with no invented endpoints
+- [ ] Every existing module/touchpoint from the brief appears in the Screen & Route Impact Map with an explicit classification matching the brief; no confirmed-flow touchpoint sits silently in `## Out of scope`
+- [ ] Design assets / mockup-first decided and recorded; if mockup-first, Phase 0 mockup path + approval gate exists before code phases
 - [ ] Plan complies with [linengrass-frontend-engineering-guidelines.md](./references/linengrass-frontend-engineering-guidelines.md)
 
 If a task depends on an unanswered business/UX question, stop and route back to `understand-frontend` with that one question; if it depends on an unresolved technical/design decision or unapproved major change, resolve it in `plan-ui` before locking tasks — do not fill it in yourself.
@@ -275,7 +287,7 @@ Phase 4 (gate row):
 
 ## Limitations
 
-- Read-only on source — does not implement, stage, or commit changes; only writes the plan document (and optional gitignored `.tmp/plan-ui/` evidence).
+- Read-only on source — does not implement, stage, or commit changes; only writes the plan document, optional gitignored `.tmp/plan-ui/` evidence, and (when mockup-first is approved) `docs/mockups/<slug>.html`.
 - Requires a reachable running app and connected browser tool for flow observation; cannot start servers needing private credentials and cannot observe roles/screens without a matching logged-in session or seeded data.
 - FLASH web admin (`linengrass-laundry-erp`, React/Vite/MUI) is the primary target of the frontend guidelines; other frontend apps may be added later with their own guidelines/references.
 - Design proposals are implementation-ready layout/component/state/UX specs, not pixel-perfect high-fidelity mockups; visual checks are completed in `verify-frontend`.
@@ -309,6 +321,8 @@ Phase 4 (gate row):
 - **Do not perform mutating browser actions** during planning or read `.env`/secrets.
 - **Do not ask routine details** resolved by guidelines/code; escalate only consequential decisions with alternatives, trade-offs, and a recommendation.
 - **Do not leave unresolved items for implementation.** Blocking questions must be empty and deferred items explicitly classified.
+- **Do not quietly convert a confirmed-flow touchpoint (existing-module change) into "display-only", "no change", or `Out of scope`.** If the module must change for the flow to work, include it or raise it as a Blocking question / route back.
+- **Do not start planning implementation tasks when no approved design exists without asking whether a visual mockup must be approved first.**
 - **Do not invoke `implement` automatically** — wait for the developer's explicit request.
 
 ## Handoff

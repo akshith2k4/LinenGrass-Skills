@@ -98,7 +98,7 @@ Read the actual routes (`src/App.jsx`), layout/sidebar entries, and page compone
 |---|---|---|---|---|---|
 | | | | | | |
 
-Never propose a new route or sidebar item until this table proves the existing screen/route and its patterns cannot be extended cleanly.
+Never propose a new route or sidebar item until this table proves the existing screen/route and its patterns cannot be extended cleanly. Also list every existing module/screen the confirmed flow touches from the brief's `Existing module impact` table, marking `changes in module` vs `display-only reference` vs `reused unchanged` vs `deferred (developer-approved)` — consistent with the brief. A flow action that happens in an existing module (e.g., driver acts in Trips, warehouse acts in Warehouse Jobs) cannot silently be marked untouched; include the module change or raise it as a Blocking question.
 
 ### APIs, services, hooks and contracts
 
@@ -161,7 +161,8 @@ Rule: if a sibling case (another list page, filter bar, drawer, uploader, KPI st
 - [ ] Every relevant surface/layer was inspected (theme/tokens, shared components, feature components, routes/nav, hooks, services/API, models/constants/utils, state/context) — not just the first matching component.
 - [ ] Every need has a three-way reuse decision recorded: extend existing / small change to make reusable / new with proof.
 - [ ] Every proposed new shared component/pattern/route/token/dependency has evidence why reuse failed: exact `grep` usage/call-site count, all 3 small-change patterns failed, credible future cases, and explicit per-item developer sign-off.
-- [ ] Every route/navigation placement checked against existing routes/sidebar before adding a new route/item.
+- [ ] Every route/navigation placement checked against existing routes/sidebar before adding a new route/item
+- [ ] Every existing-module touchpoint from the brief has an explicit change/untouched/deferred decision consistent with the brief; no flow action in an existing module is silently marked untouched.
 - [ ] Existing API service methods/contracts checked; no invented endpoints/fields; missing-contract blockers or approved mock/fixture decisions recorded.
 - [ ] Shared component/hook/service/helper APIs speak generic provider language; no feature-specific names/branches/formulas leaked.
 - [ ] Every UI state has a single owner and a reusable representation; server state is not duplicated into local state or manual fetch effects.

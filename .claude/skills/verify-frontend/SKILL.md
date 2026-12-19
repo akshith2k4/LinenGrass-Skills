@@ -54,6 +54,7 @@ Follow Phases 1–5 in order.
    - **Git repository**: run `git status --short`, `git diff --stat`, and `git diff` (or `git diff HEAD~1` if already committed).
    - **Not a git repository**: use the scope the user describes, or inspect recently modified files (excluding `node_modules`, `dist`, build caches) and note in the report that detection was file-based.
    - Check any linked plan (`docs/plans/*.md`), understanding brief (`docs/understanding/*-ui.md`), issue, or conversation context so you verify the **intended UI contract**, design spec, and browser verification matrix.
+   - Compare the brief's `Existing module impact` table against the plan's impact map: every module the brief marks `changes in module` must be verified live in that module (new rows/cards/actions + cross-module handoff), and `untouched` modules must be regression-checked. If the plan defers/omits a confirmed-flow touchpoint without recorded developer approval, report it as a scope mismatch instead of silently passing.
 2. **Run fast static pre-flight checks** (if configured in the repo, e.g., `npm run build`, `npm run test:run`, scoped ESLint on changed paths):
    - Fix or report pre-flight failures before starting live verification.
    - Record any pre-existing repo-wide lint/test baseline separately; do not attribute unrelated legacy failures to this change.
@@ -66,7 +67,8 @@ Follow Phases 1–5 in order.
      - **UI states:** loading (initial/refetch), empty, error/network failure, no-permission, partial data, success/confirmation.
      - **Responsive & accessibility:** supported breakpoints/viewport (sidebar collapse, table/dialog/drawer behavior), keyboard/focus/labels/contrast smoke.
      - **Console & network:** no new console errors/unhandled rejections/warnings from changed flow; no unexpected failed requests.
-     - **Regression:** adjacent existing screens/flows the change could affect.
+     - **Existing-module touchpoints:** for every module marked `changes in module` in the brief/plan, exercise the new entries/actions and the cross-module handoff there (e.g., Trips visit pickup/return, Warehouse Jobs reconciliation/QC, Wash Requests guest tab) — not only the new section.
+     - **Regression:** adjacent existing screens/flows the change could affect, including modules marked `untouched`.
    - **Evidence & cleanup/rollback plan** for any test records created via the UI (delete/undo via UI/API, or note if no delete path exists).
 
 ---

@@ -32,6 +32,18 @@ Use for `docs/plans/YYYY-MM-DD-<task-slug>.md`. Keep it tight: describe what cha
 |---|---|---|---|
 | TD1 | ... | ... | Developer-approved / audit+browser-grounded |
 
+## Existing module impact (from brief)
+
+| Existing module / screen | Brief classification | Plan classification | What changes there | Alignment (match / narrowing approved by developer) | Owner | Browser check IDs |
+|---|---|---|---|---|---|---|
+| ... | changes in module / display-only / untouched / deferred | ... | ... | ... | ... | ... |
+
+## Design & visual approval
+
+- **Approved design assets:** [Figma link / design docs / none]
+- **Mockup-first:** [Yes — Phase 0 artifact `docs/mockups/<slug>.html`, approved before Phase 1 / No — code-only approved by developer]
+- **Review sign-off:** [date / pending — approval required before code phases]
+
 ## Out of scope
 
 - ...
@@ -47,6 +59,8 @@ Use for `docs/plans/YYYY-MM-DD-<task-slug>.md`. Keep it tight: describe what cha
 - [ ] Every AC names the check that proves it
 - [ ] UI & state reuse proof is complete: every new route/shared component/pattern/token/service/dependency has gate evidence and a three-way reuse decision
 - [ ] Screen & Route Impact Map is complete for every affected screen/surface
+- [ ] Every existing-module touchpoint from the brief is classified in `## Existing module impact` matching the brief (no confirmed-flow touchpoint silently only in Out of scope or narrowed without developer approval)
+- [ ] Design assets checked; `## Design & visual approval` records mockup-first / Phase 0 approval gate before code phases when required
 - [ ] Confirmed user/UX flow and all major design/technical changes are approved by the developer
 - [ ] Developer sign-off is recorded and `## Blocking questions` is empty
 
@@ -123,6 +137,12 @@ All AC are met, all TC and browser verification cases pass, verification command
 ## Phases
 
 > `implement` executes one phase per run and stops at the boundary. Each phase must be independently implementable, independently verifiable, and small enough to fit one agent session.
+
+### Phase 0 — Visual mockup & owner review *(only when mockup-first is approved; remove otherwise)*
+**Goal:** `docs/mockups/<slug>.html` reviewed and approved — every affected screen and existing-module change is visible.
+**Tasks:** Create the self-contained mockup artifact; record review sign-off in the Progress log
+**Checkpoint:** Owner/developer approval recorded → Phase 1 may start
+**Depends on:** none
 
 ### Phase 1 — [Name]
 **Goal:** [what is true when this phase is done]  
