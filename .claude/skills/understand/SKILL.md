@@ -17,6 +17,8 @@ Build a working understanding of a codebase area by reading its documentation an
 
 Output: a concise business-only `docs/understanding/<area>.md` brief containing the existing business pipelines/sub-pipelines, current operational flow, confirmed Final User Flow, business vocabulary, and Business Decisions Table.
 
+This brief is the single business context for both backend `plan` and (for backend-driven features with UI impact) the later `frontend-handoff` document — the frontend must not need to re-discover the flow or re-ask settled decisions.
+
 **Business-only boundary (strict):** You may read code to learn *what the business does* — actors, business rules, flows, policies, thresholds, handoffs, exceptions, and expected behavior encoded in tests. Do **not** inspect for or write about tables/schema/columns, classes/entities/repositories, language/framework/runtime details, file responsibility maps, architecture/dependencies, caller counts, extension seams, reuse analysis, or technical trade-offs. All technical discovery, reuse checks, domain modeling, and implementation design belong to `plan`.
 
 ## When to Use
@@ -208,6 +210,7 @@ Write a concise **business-only** brief to `docs/understanding/<area>.md`:
 2. ...
 - **Physical & commercial handoffs:** [actors, fungible vs. non-fungible, how items are identified/separated, commercial document boundaries — or "unknown"]
 - **For new capabilities:** [adjacent existing flows/touchpoints this connects to, and where the proposed flow begins]
+- **Existing product modules/screens this flow touches (business view):** [list product modules/screens expected to change vs reused untouched — e.g., Trips, Wash Requests, Warehouse Jobs, Billing; frontend UI impact is settled later by frontend discovery]
 
 ## Draft and confirmed proposed flow
 ### Final User Flow (confirmed YYYY-MM-DD)
@@ -235,6 +238,7 @@ After saving the brief and the developer confirms the Final User Flow and Busine
 1. Report the brief path, the confirmed Final User Flow, the Business Decisions Table, and any open business questions still awaiting the developer.
 2. Stop. This skill ends at the business understanding brief and confirmed business decisions — do not create a branch, edit source, or start implementing.
 3. State that the next step is `plan`, which performs technical discovery and reuse/domain audit (invoking `entity-domain-design` as its domain-modeling sub-skill when backend domain modeling is required), asks all technical questions, and produces the phased plan. Do not invoke `plan` automatically unless the developer asks.
+4. **Frontend impact:** if the feature also changes frontend screens, the full backend flow is `understand` → `plan` → `implement` → `verify-backend` → **`frontend-handoff`** (compiles `docs/handoffs/<area>-frontend.md` for manual paste into the frontend repo) → frontend `understand-frontend` (small-grill mode) → `plan-ui` (mock HTML + UI plan) → `implement` → `verify-frontend`. Do not hand off ad-hoc context; the handoff document is the context.
 
 ## Anti-Patterns
 - **Do not guess at business context.** If neither docs nor code answers a question, ask. Do not invent a rationale.

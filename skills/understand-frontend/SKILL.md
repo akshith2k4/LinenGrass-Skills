@@ -3,7 +3,10 @@ name: understand-frontend
 description: >-
   Use when starting frontend discovery before a UI change — PM-style discovery
   of users, roles, pipelines, flows, and user-visible decisions, with no
-  technical design.
+  technical design. Also use in handoff (small-grill) mode when a backend
+  frontend-handoff document has been pasted at docs/handoffs/<area>-frontend.md:
+  ask only frontend/UI questions on top of it, never re-discover backend-settled
+  business flow or API contract.
 allowed-tools: "Read Grep Glob Bash(git:, ls:, find:, cat:)"
 metadata:
   author: LinenGrass
@@ -39,6 +42,12 @@ Do not use for trivial lookups ("where is this button used") — use Grep direct
 - Read-only access to the repository docs and frontend source
 - Business context: `docs/linengrass-business-context-operating-model-v1.1.md` (if missing and the sibling `understand` skill is installed, copy its `references/linengrass-business-context-operating-model-v1.1.md` into `docs/` and read it) plus repository business docs such as `docs/Business.md`, `CONTEXT.md`, and `README.md`
 - Optional existing business brief at `docs/understanding/<area>.md` — if present, read it and treat its confirmed Final User Flow and Settled Business Decisions as authoritative; do not re-ask them
+- **Backend frontend-handoff document (backend-driven features):** `docs/handoffs/<area>-frontend.md` — produced in the backend repo by the `frontend-handoff` skill and manually pasted here. When present, run **Mode A — Small grill from handoff**.
+
+## Two Entry Modes
+
+- **Mode A — Backend handoff (small grill):** `docs/handoffs/<area>-frontend.md` exists in the frontend repo. The backend has already settled the business flow, rules, decisions, existing-module impact and API contract. Read the handoff as authoritative and ask only **frontend-specific decisions** the backend cannot settle: screen-level roles/visibility, screens/entry points/navigation placement, UI states & copy, existing-module UI changes not yet settled, and approved-design / mockup-first review. Do **not** re-run full business discovery or re-ask decisions/API shapes already in the handoff. The brief records the handoff path, date and status.
+- **Mode B — Standalone frontend task (full discovery):** no handoff document (optional `docs/understanding/<area>.md` business brief may exist). Run the full frontend discovery phases below.
 
 ## Instructions
 
@@ -53,8 +62,11 @@ Use Glob to find:
 - `**/docs/understanding/**/*.md`
 - `**/CONTEXT.md`, `**/BUSINESS.md`, `**/DOMAIN.md`
 - `**/*.adr.md`, `**/docs/plans/**/*.md`
+- `**/docs/handoffs/**/*.md`
 
 If an existing `docs/understanding/<area>.md` business brief exists, read its business vocabulary, existing pipelines, confirmed Final User Flow, and Business Decisions Table. Reuse settled decisions; list only gaps relevant to the frontend/UX as open questions.
+
+**In Mode A (handoff):** read `docs/handoffs/<area>-frontend.md` first as the authoritative source for the business flow, rules, roles/permissions, statuses/enums, decisions, existing-module impact and API contract. Use the operating-model docs only for background and the frontend code only to understand existing screen patterns, roles/visibility and UI states. Skip re-deriving the business flow from backend docs or code.
 
 #### Step 1.2 — Extract business/UX context only
 For each doc found, extract:
@@ -73,6 +85,8 @@ Keep a running list of business/UX questions the docs do not answer (e.g., "Whic
 ### Phase 2 — Read the Frontend Code for User-Visible Behavior Only
 
 Read routes, navigation, screens, forms, and role checks only to learn how the product actually behaves for users and to extract implicit rules not written down. Use code as evidence for user-visible behavior; do not produce a technical or code-structure analysis.
+
+**In Mode A (handoff):** Phase 2 is limited to the existing frontend screens/modules named in the handoff's **Existing module impact** (plus any adjacent screen needed to check roles/navigation/UI states). Do not re-trace the whole business pipeline — it is in the handoff; only confirm what the *current UI* shows so the small grill can ask meaningful UI questions.
 
 #### Step 2.1 — Identify users, roles, screens, and flows
 Use Grep/Glob to find navigation entries, page titles/headings, forms, labels, validation messages, role/permission checks, action visibility/disabled states, status labels, confirmation texts, empty/error copy, and tests that describe expected behavior. Prioritize:
@@ -155,6 +169,8 @@ Group questions into sections so the questionnaire is navigable:
 
 Do not add a technical or design-system questionnaire section — `plan-ui` runs that separately after its audit.
 
+**In Mode A (handoff):** ask only the small-grill questions the handoff leaves open for the frontend — screen-level roles/visibility, screens/entry points/navigation placement, UI states & copy, existing-module UI changes not settled, approved-design / mockup-first review. Business flow, rules, statuses/enums, backend-authoritative permissions, API shapes and decisions from `docs/handoffs/<area>-frontend.md` are settled — never re-ask them as questions; cite them as context instead.
+
 #### Step 3.2 — Format every question
 For every question in the tree, produce one numbered entry with four fields (tag flow-step questions with the pipeline/stage they belong to):
 
@@ -180,6 +196,8 @@ Format each entry like this:
 ### Phase 4 — Present Draft Flow and Questionnaire in One Message
 
 Output **both** the **Draft End-to-End User Flow** — covering every relevant pipeline and sub-pipeline stage, users/roles/visibility, a short **Physical & Commercial Handoff** summary, and the **existing modules the flow touches** — and the **complete business/UX questionnaire** in a single response, organized by section (including the **Existing Module Impact** and **Design & Review** sections). Do not wait for answers between steps, sections, or questions.
+
+**In Mode A (handoff):** instead of a full draft flow + discovery questionnaire, present a short recap of the handoff flow + existing-module impact, then the **small grill** questionnaire (frontend-only decisions). State explicitly that settled business/API decisions from the handoff are not being re-asked.
 
 At the top, include a short instruction block:
 
@@ -229,6 +247,9 @@ Write a concise **business/UX-only** brief to `docs/understanding/<area>-ui.md`:
 
 ```markdown
 # Understanding: <area> (Frontend/UX)
+
+**Source handoff (Mode A only):** `docs/handoffs/<area>-frontend.md` — status Final/Draft, generated YYYY-MM-DD, backend commit `<hash>`
+*(In Mode A this brief records only frontend-only small-grill decisions; business flow, statuses and API contract remain in the handoff.)*
 
 ## What this area does (one paragraph)
 
@@ -331,6 +352,8 @@ Output path: `docs/understanding/discrepancies-ui.md`.
 - **Do not leave cross-module touchpoints as prose only.** Every existing module the flow touches gets a per-module change / unchanged / display-only / deferred decision asked of the developer and recorded in the `Existing module impact` table.
 - **Do not let a new section silently replace required changes in existing modules.** A new route/screen is not a reason to leave Logistics/Trips, Wash Requests, Warehouse Jobs, or any other touched module untouched.
 - **Do not skip asking whether a visual mockup/design must be approved before code** when no approved design assets exist for the area.
+- **Do not re-run full business discovery or re-ask backend-settled decisions when a backend frontend-handoff document exists.** Mode A is a small grill only: frontend/UI questions on top of the handoff.
+- **Do not copy backend implementation or API shapes into this UI brief beyond what is needed to describe visible behavior** — the handoff document remains the API contract reference for `plan-ui`.
 
 ## Handoff
 
@@ -338,4 +361,4 @@ After saving the brief and the developer confirms the Final User Flow, Roles & V
 
 1. Report the brief path, the confirmed Final User Flow, the Roles & Visibility Matrix, the Decisions Table, the Existing Module Impact table, the Design & Review decision, and any open business/UX questions still awaiting the developer.
 2. Stop. This skill ends at the business/UX understanding brief and confirmed decisions — do not create a branch, edit source, design screens, or start implementing.
-3. State that the next step is `plan-ui`, which opens the running UI in a browser, audits component/state reuse, proposes the UI and design, asks technical/design questions, and produces the phased plan. Do not invoke `plan-ui` automatically unless the developer asks.
+3. State that the next step is `plan-ui`, which opens the running UI in a browser, audits component/state reuse, proposes the UI and design, asks technical/design questions, and produces the phased plan. In Mode A, `plan-ui` reads both `docs/handoffs/<area>-frontend.md` (API/business contract) and this `docs/understanding/<area>-ui.md` small-grill brief. Do not invoke `plan-ui` automatically unless the developer asks.

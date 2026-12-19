@@ -375,3 +375,5 @@ If you cannot fill every section from evidence, the phase is not done. Do not re
 ## Handoff
 
 End every run with the mandatory report above, then stop. Do not begin the next phase. The developer reviews the staged diff and decides when to continue — typically in a fresh session.
+
+When a **backend** plan with frontend/UI impact finishes its final phase and has passed `verify-backend`, remind the developer to run the `frontend-handoff` skill in the backend repo to compile `docs/handoffs/<area>-frontend.md` (manual paste into the frontend repo) before running the frontend track (`understand-frontend` small grill → `plan-ui` mock HTML + UI plan → `implement` → `verify-frontend`).

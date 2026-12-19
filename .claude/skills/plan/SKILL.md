@@ -148,6 +148,7 @@ Start from the completed **Module & Layer Impact Map** and map every file to be 
 | Delete | `src/legacy/order-validator.ts` | Superseded by schema |
 
 #### Step 4.2 — Interface and data-flow changes
+- **For frontend-consuming APIs:** make the contract explicit in the plan — full method + path, auth/role requirements, request fields/types/required/validation, response bodies + list envelope, statuses/enums/labels, error responses, pagination/filtering, upload/realtime details. After `implement` + `verify-backend`, the `frontend-handoff` skill compiles these into `docs/handoffs/<area>-frontend.md`; gaps here become frontend blockers.
 - New or changed function signatures (before → after)
 - Request/response contracts and error shapes
 - Database or config changes, with migration path
@@ -475,4 +476,5 @@ After saving and self-review, tell the user the plan path and offer execution:
 - State the phase list and confirm that `## Blocking questions` is empty — implementation may start.
 - If an execution skill exists in `skills/` (e.g., `implement`), name it and note that it executes **one phase per run**, stages changes for review, and resumes from the plan's progress log.
 - If not, recommend human review of the plan before implementation, then execute phase by phase with the plan open.
+- **Frontend handoff:** for backend-driven features with UI impact, state that after `implement` → `verify-backend` completes, the `frontend-handoff` skill compiles `docs/handoffs/<area>-frontend.md` for manual paste into the frontend repo, then frontend runs `understand-frontend` (small grill) → `plan-ui` (mock HTML + UI plan) → `implement` → `verify-frontend`.
 - Do not invoke `implement` or begin implementation; wait for an explicit request.
