@@ -38,7 +38,8 @@ A plan is only as good as the context it rests on. Validate every required input
 | **Understanding brief** | `docs/understanding/<area>.md` | Run `understand` on the target area first. |
 | **Confirmed business flow & decisions** | `understand` output: Final User Flow + Business Decisions Table (Q → decision → status) | Run `understand` first. |
 | **Explicit out-of-scope** | Problem statement or `understand` business decisions | Ask once. If it is still unclear but does not change what gets built, record it as a deferred open point and continue. Stop only if it is a genuine blocking question. |
-| **Domain model** *(conditional: backend changes adding/modifying entities, relationships, lifecycles, balances, or domain boundaries)* | Produced inside `plan` by invoking `entity-domain-design` as its domain-modeling sub-skill, including the completed **Reality & Reuse Gate** (`skills/entity-domain-design/references/reality-and-reuse-gate.md`) and developer approval | Invoke `entity-domain-design` during technical discovery/Phase 3, complete the gate, and get approval before locking tasks in Phase 4. |
+| **Domain model** *(conditional: backend changes adding/modifying entities, relationships, lifecycles, balances, or domain boundaries)* | Produced inside `plan` by invoking `entity-domain-design` as its domain-modeling sub-skill, including the completed **Reality & Reuse Gate** (`skills/entity-domain-design/references/reality-and-reuse-gate.md`), the **AI Domain Context Check** against `linengrass-ai-domain-context.md`, and developer approval | Invoke `entity-domain-design` during technical discovery/Phase 3 (it syncs/reads the AI domain context from `skills/entity-domain-design/references/linengrass-ai-domain-context.md` into `docs/linengrass-ai-domain-context.md` if absent), complete the gate and context check, and get approval before locking tasks in Phase 4. |
+| **AI domain context** *(conditional: backend changes involving entities, lifecycles, relationships, or module boundaries)* | `docs/linengrass-ai-domain-context.md` (or repo-root `linengrass-ai-domain-context.md`; if missing, `entity-domain-design` syncs it from its `references/linengrass-ai-domain-context.md`) | Read in Phase 3 and hand to `entity-domain-design`/domain modeling. It is mandatory orientation with evidence labels, **not code proof** — verify its claims in source before relying on them. |
 
 Record the source of each input in the plan header so the plan is auditable. If a business decision from `understand` is marked **Blocking**, stop and route back to `understand` before proceeding.
 
@@ -92,7 +93,8 @@ The understanding brief is a business snapshot; the code may have moved and its 
 - Confirm that every "modify" target still exists at the stated path
 - Read the existing **Request and Response DTOs** and type/discriminator/extension fields of every endpoint/controller the change may touch **before proposing any new route**. Record whether the existing polymorphic endpoint can be extended and prove why a feature-prefixed route is needed if not.
 - Verify the **Reality & Reuse Gate** evidence against the current code: inspect every existing lifecycle-stage entity across all 4 layers (Entity + Repository + Service + `grep` caller count), record the three-way reuse decision for each need (**extend existing / small change to make reusable / build new with proof**), include actual `grep` blocking call-site counts and `file:line` references plus the 3-pattern small-change check results (not prose), and confirm existing shared `*Api` methods/DTOs follow provider-language naming.
-- **Invoke `entity-domain-design` sub-skill (conditional):** For backend changes adding/modifying entities, relationships, lifecycles, balances, or domain boundaries, invoke `entity-domain-design` now as `plan`'s domain-modeling sub-skill. Complete its Stages A–I and the **Reality & Reuse Gate**, present its standalone "New Table / New Entity" approval table, and obtain explicit developer approval before locking tasks in Phase 4.
+- Locate/read the **Linengrass AI domain context** (`docs/linengrass-ai-domain-context.md` or repo-root `linengrass-ai-domain-context.md`; see its evidence labels in §1, domain distinctions §3, module map/boundaries §4, entity reference §5, workflows §6, guardrails §7, open decisions §8). Honor its labels and verify its current-implementation claims against source.
+- **Invoke `entity-domain-design` sub-skill (conditional):** For backend changes adding/modifying entities, relationships, lifecycles, balances, or domain boundaries, invoke `entity-domain-design` now as `plan`'s domain-modeling sub-skill, passing the business brief and AI domain context. Complete its Stages A–I, the **Reality & Reuse Gate**, and its mandatory **AI Domain Context Check**, present its standalone "New Table / New Entity" approval table (including context entry + evidence label per entity), and obtain explicit developer approval before locking tasks in Phase 4.
 - Read [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md) before proposing technical solutions, file-level changes, or implementation phases; inspect the relevant existing code to identify affected modules, architectural layers (Controller, Service, Repository, Domain), and any existing architectural violations relevant to the task
 - **Build a mandatory Module & Layer Impact Map before designing tasks.** Inspect the codebase module structure (current modular monolith vs. target architecture) and record for every affected module:
 
@@ -116,7 +118,7 @@ Design before decomposing. Lock down the shape of the change so tasks fall out n
 #### Step 4.0 — Technical Question & Major-Change Gate (Ask the Developer)
 `plan` owns all technical questions. After the Phase 3 code/reuse/domain audit, map the technical design tree and present the complete **technical questionnaire upfront in one message** together with a draft technical approach — do not wait for answers between questions. Cover at minimum:
 - **Technical & Integration Constraints** — external systems, sync vs. async behavior, hard SLAs, failure modes
-- **Data, Entities & Reuse** — extend vs. small reusable change vs. build new with exact `grep` counts and 3-pattern results; lifecycle ownership; capability/future variation
+- **Data, Entities & Reuse** — extend vs. small reusable change vs. build new with exact `grep` counts and 3-pattern results; lifecycle ownership; capability/future variation; AI domain context alignment (context entry + evidence label, §3/§7 boundary or guardrail respected, open decisions resolved or raised)
 - **Architecture & Boundaries** — module ownership, layer boundaries, shared `*Api` contracts, provider-language naming, endpoint/DTO seams — grounded in the completed **Module & Layer Impact Map**
 - **Technical Risks, Trade-offs & Edge Cases** — what could break, retries/partial failures/concurrency/load/error boundaries
 
@@ -224,6 +226,7 @@ Critical & business test cases:
 
 Reuse & domain-fit proof (concise — new vs. reused):
 - Reality map: <confirmed handoffs, identification/separation, fungible vs. non-fungible, commercial/billing boundary>
+- AI domain context: <path; every affected/proposed entity mapped to its §5 entry + evidence label, §3/§7 boundary/guardrail preserved; context OPEN decisions affecting design resolved or listed>
 - New entities: <new table/entity + exact grep blocking-caller count on closest existing entity + why discriminator scoping / optional child table / legacy-gating could not work, or "None — reused existing only">
 - Reused/extended entities: <existing entities/tables extended or reused>
 - Endpoints: <existing polymorphic endpoints extended (Request/Response DTO/discriminator) vs. new route + proof existing DTO could not handle it>
@@ -292,6 +295,8 @@ Run this checklist against the written plan. If any item fails, fix the plan bef
 - [ ] Upstream `Order` entities do not duplicate downstream fulfillment/processing/QC/packing/visit state machines; each lifecycle state has one owning entity and progress is derived at read time
 - [ ] Credible future related cases were checked: where a sibling case would require copy-pasted tables or `if (type == X)` branches, a trait/config capability is planned instead of a hardcoded vertical name
 - [ ] All consequential decisions with large blast radius are settled or listed as blocking before implementation; gate questions are generic (not feature-specific) and routine decisions were not pushed to the developer
+- [ ] `linengrass-ai-domain-context.md` was located/read, its evidence labels honored, and every relied-upon claim verified in source; the **AI Domain Context Check** maps every affected/proposed entity to its §5 entry, evidence label, §3/§7 guardrail, source verification, and open-decision status, with no context `OPEN DECISION` silently chosen and any context/brief/code conflict surfaced
+- [ ] Context guardrails are respected (CIR only for Linen Leasing, never Short-Term Rental; no commercial/processing intent in pure logistics entities; upstream `Order` has macro status only; observation/claim separate from stock/financial mutation; physical movement separate from reservation accounting) and module boundaries from context §4 use owning-module `*Api` (no cross-module repository/entity access or table joins; missing API proposed)
 - [ ] Plan complies with [linengrass-engineering-guidelines.md](./references/linengrass-engineering-guidelines.md) (module/layer boundaries, reuse-first change surface, provider-language APIs, incremental evolution, decision ownership, and explicit split between feature changes, small included improvements, and deferred legacy violations)
 
 If a task depends on an unanswered business question, stop and route back to `understand` with that one question; if it depends on an unresolved technical decision or unapproved major change, resolve it in `plan` before locking tasks — do not fill it in yourself.
@@ -306,6 +311,7 @@ If a task depends on an unanswered business question, stop and route back to `un
 **Problem statement:** [1–2 sentences]  
 **Understanding brief:** `docs/understanding/<area>.md`  
 **Confirmed business flow:** `docs/understanding/<area>.md` → Final User Flow  
+**AI domain context:** `docs/linengrass-ai-domain-context.md`  
 **Business decisions (from understand):** [path or inline table]  
 **Technical decisions (settled in this plan):** [inline table or section below]  
 **Complexity:** Simple / Medium / Complex  
@@ -336,7 +342,7 @@ If a task depends on an unanswered business question, stop and route back to `un
 - [ ] Every task has exact paths, TC IDs, and a verification step
 - [ ] Every task belongs to exactly one phase, and every phase is session-sized
 - [ ] Every AC names the check that proves it
-- [ ] Reuse & domain-fit proof is complete: every new entity/endpoint/API/state has gate evidence and three-way reuse decision
+- [ ] Reuse & domain-fit proof is complete: every new entity/endpoint/API/state has gate evidence and three-way reuse decision, and the AI Domain Context Check is complete for every affected/proposed entity
 - [ ] Module & Layer Impact Map is complete for every affected module and cross-module edge
 - [ ] Confirmed business flow and all major technical changes are approved by the developer
 - [ ] Developer sign-off is recorded and `## Blocking questions` is empty
@@ -378,6 +384,7 @@ All AC are met, all TC pass, verification commands are green, out-of-scope is un
 - **Module APIs (provider language):** [provider module, method/DTO names; confirm no caller feature leakage]
 - **Lifecycle ownership:** [single owner per state; upstream Order macro only; where read-time progress is derived]
 - **Capability / future variation:** [credible related cases and trait/config parameterization, or "not applicable"]
+- **AI domain context check:** [context path; table mapping each affected/proposed concept or entity → `linengrass-ai-domain-context.md` §5 entry + evidence label → §3/§7 boundary or guardrail preserved → verified in source (`file:line`) → open-decision status/resolution]
 - **Consequential decisions approved at Step 4.8:** [list or "None"]
 
 ## File map

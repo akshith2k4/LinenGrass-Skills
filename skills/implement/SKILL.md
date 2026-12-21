@@ -151,6 +151,7 @@ Read the entire plan document end-to-end before writing a single line — later 
 
 - File map, all phases, dependencies, interfaces, data-flow, risks, rollback
 - Reuse proof (`## Reuse & domain-fit proof` for backend plans, `## UI & state reuse proof` for frontend plans) and settled decisions — these are binding
+- AI domain context check (in the reuse proof) and the guardrails of `linengrass-ai-domain-context.md` §3/§4/§5/§7 — binding boundaries
 - Out-of-scope — explicitly not yours to add
 - Deferred / open points — these are explicitly *not* yours to resolve
 - Testing strategy — note it, do not run it yet
@@ -167,6 +168,7 @@ For each task, build it fully:
 
 - Implement the complete behavior the task describes, including edge cases, error paths, validation, and integration points named in the plan.
 - Follow Linengrass conventions already present in surrounding code.
+- Follow the plan's **AI Domain Context Check** and `linengrass-ai-domain-context.md` guardrails: keep entity ownership boundaries (Order owns only its macro lifecycle; CIR only for Linen Leasing; no commercial intent in pure logistics entities), call other modules through their `*Api` (never inject another module's repository/entities or join its tables), never mutate stock or financial state from observations or unapproved claims, don't reuse legacy duplicate fields/statuses (`rentalOrderStatus`, `rentalCharge`), and preserve source references and auditability.
 - If the task names a skill (e.g. `linengrass-api-validation`), apply that skill's instructions in full.
 - Keep interfaces consistent across tasks and across phases — later phases build on earlier ones, so do not leave a task half-done expecting a later test to catch it.
 

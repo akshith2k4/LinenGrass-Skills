@@ -43,7 +43,7 @@ Use Glob to find:
 - `**/CONTRIBUTING.md`
 - `**/.planning/**/*.md`
 
-Also check for a `docs/` folder at the repo root, and any `CONTEXT.md`, `BUSINESS.md`, or `DOMAIN.md` files. If `docs/linengrass-business-context-operating-model-v1.1.md` does not exist at the repo root yet, copy [linengrass-business-context-operating-model-v1.1.md](./references/linengrass-business-context-operating-model-v1.1.md) into `docs/linengrass-business-context-operating-model-v1.1.md` and read it.
+Also check for a `docs/` folder at the repo root, and any `CONTEXT.md`, `BUSINESS.md`, or `DOMAIN.md` files. If `docs/linengrass-business-context-operating-model-v1.1.md` does not exist at the repo root yet, copy [linengrass-business-context-operating-model-v1.1.md](./references/linengrass-business-context-operating-model-v1.1.md) into `docs/linengrass-business-context-operating-model-v1.1.md` and read it. Also check for `linengrass-ai-domain-context.md` at the repo root or in `docs/`; if absent and the sibling `entity-domain-design` skill is installed, copy its `references/linengrass-ai-domain-context.md` into `docs/linengrass-ai-domain-context.md` for later `plan`/`entity-domain-design` use. Use only its business vocabulary and domain distinctions here — do not copy architecture or implementation details into the business brief.
 
 #### Step 1.2 — Read and extract business context only
 For each doc found, extract only what is relevant to the target area as business understanding:

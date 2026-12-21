@@ -2,6 +2,8 @@
 
 Reference guide for [SKILL.md](../SKILL.md). Use these as reasoning patterns, naming conventions, and output templates during domain modeling.
 
+Before modeling, read the mandatory [linengrass-ai-domain-context.md](./linengrass-ai-domain-context.md): §3 core domain distinctions, §4 module map/boundaries, §5 entity reference (with each entry's `Boundary` and `Verify` notes), §6 workflow interpretation, §7 guardrails, and §8 open decisions. Use it for canonical names, boundaries, and guardrails, and verify its claims against the repository — it is orientation, not proof of code.
+
 ## Important Modeling Patterns
 
 ### 1. Request versus fulfillment
@@ -39,6 +41,9 @@ For each approved entity, produce:
 ### Entity: `<EntityName>`
 - **Business definition:**
 - **Owning domain/module:**
+- **AI domain context reference:** `linengrass-ai-domain-context.md` §5 `<entry>` + evidence label (`DOCUMENTED` / `ESTABLISHED DOMAIN DECISION` / `CURRENT IMPLEMENTATION CLAIM` / `INFERENCE` / `OPEN DECISION` / `LEGACY / CAUTION`).
+- **Context boundaries & guardrails preserved:** (§3/§5/§7) — what this entity explicitly does not become.
+- **Source verification:** entity/schema/repo/service/DTO/tests inspected (`file:line`).
 - **Purpose:**
 - **Responsibilities:**
 - **Explicitly out of scope:**
@@ -69,10 +74,14 @@ Do not prescribe database-specific column types at this stage unless explicitly 
 - Generating database schemas before agreeing on the business model, renaming established concepts casually, or duplicating an existing entity across modules.
 - **Synonym-driven duplication:** Inventing a textbook synonym (e.g., *Rate Card*, *Processing Batch*, *Handover*) for a concept that already exists in the repo under another name (`Agreement`, `WashRequest`, `PickupFulfillment`), then building parallel tables to match the new noun.
 - **Legacy-service-fear duplication:** Creating parallel entities/tables to avoid touching a large legacy service class instead of reusing the canonical entities with a small guarded change and placing new orchestration in a clean focused service.
+- **Ignoring the AI domain context:** Violating its guardrails — applying CIR to Short-Term Rental; putting commercial/processing intent on pure logistics entities; copying downstream fulfillment states onto `Order`; letting observations (RFID scans, OCR, counts, `ReconciliationFinding`) or unapproved claims (`ItemDamageRequest`, `RejectionRequest`) mutate stock or financial balances; conflating physical movement with customer reservation accounting; bypassing module boundaries via another module's repository/entities; or building new state machines on legacy duplicate fields (`rentalOrderStatus`, `rentalCharge`).
+- **Treating the AI domain context as code proof:** Promoting its `CURRENT IMPLEMENTATION CLAIM`, `INFERENCE`, `OPEN DECISION`, or `LEGACY / CAUTION` entries to confirmed rules without repository verification, or silently choosing an `OPEN DECISION`.
 
 ## Domain Design Review Checklist
 
 - [ ] Every entity represents a distinct business concept with one clear owning domain/module.
+- [ ] Every entity is cross-checked against `linengrass-ai-domain-context.md` §5 (entry + evidence label) and respects §3/§7 distinctions and guardrails, or records an explicit developer-resolved conflict.
+- [ ] Every context claim relied on was verified in source; no `INFERENCE`/`OPEN DECISION`/`CURRENT IMPLEMENTATION CLAIM` was treated as settled, and every context `OPEN DECISION` affecting the model is resolved or raised.
 - [ ] Responsibilities and non-responsibilities are explicit.
 - [ ] Entity identity, lifecycle, state transitions, and invariants are explicit.
 - [ ] Relationships and cardinalities are justified by business rules.

@@ -4,8 +4,9 @@
 
 ## How to use
 
+0. Read `linengrass-ai-domain-context.md` (synced to `docs/linengrass-ai-domain-context.md` from `entity-domain-design/references/`) as mandatory orientation: §3 core domain distinctions, §4 module map/boundaries/API gaps, §5 entity reference and `Boundary`/`Verify` notes, §6 workflow interpretation, §7 guardrails, §8 open decisions. Honor its evidence labels and verify its current-implementation claims in the repository; it is orientation, not code proof.
 1. Complete **Section 1 — Reality map** with the developer while designing the business user/operational flow in `understand`. If anything is unclear, ask; do not assume.
-2. Complete **Sections 2–4** during `entity-domain-design` (invoked as a `plan` sub-skill) and carry the evidence into the plan's technical decisions, approval gate, and `Reuse & domain-fit proof` section.
+2. Complete **Sections 2–5** during `entity-domain-design` (invoked as a `plan` sub-skill) and carry the evidence into the plan's technical decisions, approval gate, and `Reuse & domain-fit proof` section.
 3. Every proposed new table, endpoint, state, or API must reference a completed row below. Missing or empty proof blocks approval.
 4. Keep the language generic. Describe capabilities and policies, not a single feature name.
 
@@ -33,11 +34,11 @@ Answer explicitly:
 
 ## Section 2 — Existing domain inventory & three-way reuse decision
 
-Inspect the existing code/schema for **every stage of the lifecycle**, not only the first matching table. Typical stages include request/intent, mapping/assignment, execution/fulfillment, job/task, completion/packing, and billing/settlement — adapt as needed.
+Inspect the existing code/schema for **every stage of the lifecycle**, not only the first matching table. Start from the `linengrass-ai-domain-context.md` §5 entity reference, §4.3 module map, and §6 workflow stages as the candidate list to inspect — then verify actual entity classes, schema/migrations, repositories, services, DTOs, APIs, and live call paths in source. Typical stages include request/intent, mapping/assignment, execution/fulfillment, job/task, completion/packing, and billing/settlement — adapt as needed.
 
-| Lifecycle stage | Existing entity / repo / service inspected | Covers need? | Polymorphic seam found (type/ref/list query)? | Blocking call-site count (`grep` `file:line`) | 3-pattern small-change check (Pass/Fail) | Decision (Extend / Small change / New) | Evidence / why |
-|---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| Lifecycle stage | AI domain context entry (§5) + evidence label | Existing entity / repo / service inspected | Covers need? | Polymorphic seam found (type/ref/list query)? | Blocking call-site count (`grep` `file:line`) | 3-pattern small-change check (Pass/Fail) | Decision (Extend / Small change / New) | Evidence / why |
+|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | |
 
 Apply this **three-way decision** to every need:
 
@@ -78,6 +79,8 @@ Read the actual existing Request/Response DTOs and extension/discriminator field
 Never propose a new feature-prefixed route until this table proves the existing endpoint and its polymorphic contract cannot be extended.
 
 ### Shared module APIs
+
+Use the `linengrass-ai-domain-context.md` §4.3 module map and §4.4 API gaps as candidate owners — verify current code before relying on them. If an owning module's `*Api` is missing, propose the smallest suitable interface; never bypass module boundaries by injecting another module's repository, querying its entities, joining its tables, or calling an internal service directly (§4.2).
 
 | Provider module | Proposed/observed method & command DTO | Uses provider's own domain language? | Caller feature name or caller formula leaked? | Generic provider-language alternative |
 |---|---|---|---|---|
@@ -122,6 +125,22 @@ Rule: if a sibling case would require copying tables and adding feature-specific
 
 ---
 
+## Section 5 — AI domain context check (mandatory)
+
+Complete this for every affected or proposed concept/entity using `linengrass-ai-domain-context.md` (§3 distinctions, §5 entity reference, §6 workflows, §7 guardrails, §8 open decisions). The context is mandatory orientation, **not proof of code** — verify every `CURRENT IMPLEMENTATION CLAIM`, `INFERENCE`, `LEGACY / CAUTION`, lifecycle, and cardinality statement against source before relying on it.
+
+| Proposed/affected concept or entity | Context entry (§5 / §3 / §7) + evidence label | Domain distinction or guardrail applied | Verified in source (`file:line` — entity/schema/repo/service/DTO/tests) | Open decision affecting design (status/resolution) |
+|---|---|---|---|---|
+| | | | | |
+
+Rules:
+- Every proposed new table/entity and every changed entity needs a row. Cite the context entry and evidence label; a `DOCUMENTED` / `CURRENT IMPLEMENTATION CLAIM` is still only a claim until verified in source.
+- **Open decisions are never silently chosen.** List every §8 `OPEN DECISION` that touches the model and mark it Open/blocking (with alternatives) or explicitly developer-resolved. Surface conflicts between the context, the business brief, and the code rather than picking one.
+- Apply the domain guardrails explicitly: **CIR/InventoryReservation is Linen Leasing only — never impose it on Short-Term Rental**; keep master data clean (`Product` is not price/stock); keep customer intent separate from execution (`Order` is not `PackingJob`/`Trip`/`Visit`/`DeliveryRequest`/`PickupRequest`/`WashFulfillmentRequest`/`Invoice`); `DistributionCenter` (place) is not `InventoryPool` (business allocation); keep physical movement separate from customer reservation accounting; keep observations (`RFID` scans, OCR, counts, `ReconciliationFinding`) and unapproved claims (`ItemDamageRequest`, `RejectionRequest`) separate from inventory/financial mutation; agreements/prices are not charges.
+- Use generic source references `(referenceType, referenceId)` with validation, type safety, and clear ownership; do not duplicate entities to avoid legacy code; respect module boundaries through the owning module's `*Api` (§4.2/§4.4); do not build on legacy duplicate fields/statuses (e.g. `rentalOrderStatus`, `rentalCharge`) or repurpose CIR tables for non-CIR workflows.
+
+---
+
 ## Pass/fail checklist
 
 - [ ] Reality map complete, including custody/fungibility, physical separation, exceptions, and commercial boundary.
@@ -137,6 +156,10 @@ Rule: if a sibling case would require copying tables and adding feature-specific
 - [ ] Physical facts vs. business intent ownership is explicit.
 - [ ] Each lifecycle state has one owner; parent order has only macro status; progress is derived.
 - [ ] Credible future variations were checked for capability/trait parameterization.
+- [ ] `linengrass-ai-domain-context.md` was located/synced and read; evidence labels were honored and every relied-upon `CURRENT IMPLEMENTATION CLAIM`, `INFERENCE`, `LEGACY / CAUTION`, lifecycle, and cardinality statement was verified in source.
+- [ ] Section 5 AI domain context check is complete for every affected/proposed entity (entry + evidence label, §3/§7 guardrail applied, source verification, open-decision status).
+- [ ] Every context `OPEN DECISION` affecting the model is raised as open/blocking with alternatives or explicitly resolved by the developer — none silently chosen; conflicts between context, brief, and code are surfaced.
+- [ ] Context guardrails are respected: CIR only for Linen Leasing (never Short-Term Rental); no commercial/processing intent in pure logistics entities; upstream `Order` has macro status only; observation/claim separate from stock/financial mutation; physical movement separate from reservation accounting; module boundaries use owning-module `*Api` (no cross-module repository/entity access or table joins).
 - [ ] No gate instruction is hardcoded to one feature name.
 
 If any item fails or is empty, stop and ask the developer / revise the model before approval.
