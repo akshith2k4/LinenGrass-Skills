@@ -6,8 +6,10 @@ description: >-
   self-contained frontend handoff document (business context, decisions,
   API endpoints/bodies/structures, statuses/enums, permissions, existing
   module impact) that the developer pastes into the frontend repo before
-  understand-frontend (small grill) -> plan-ui (mock HTML + UI plan) ->
-  implement -> verify-frontend.
+  the web track (understand-frontend small grill -> plan-ui mock HTML + UI
+  plan -> implement -> verify-frontend) or the Android React Native track
+  (understand-mobile small grill -> plan-mobile-ui phone-frame mockup +
+  mobile UI plan -> implement -> verify-mobile).
 allowed-tools: "Read Grep Glob Bash(git:, ls:, find:, cat:)"
 metadata:
   author: LinenGrass
@@ -25,7 +27,8 @@ metadata:
 Run this skill in the **backend repo** after the backend skills (`understand` → `plan` → `implement` → `verify-backend`) finish for a feature that has frontend/UI impact — or after `plan` only if the developer explicitly asks for an early draft.
 
 It compiles a **single self-contained handoff document** that the developer copies manually into the frontend repo. This document is the context the frontend workflow starts from:
-`understand-frontend` (small grill mode) → `plan-ui` (mock HTML + UI plan) → `implement` → `verify-frontend`.
+- **Web:** `understand-frontend` (small grill mode) → `plan-ui` (mock HTML + UI plan) → `implement` → `verify-frontend`
+- **Android React Native (Expo):** `understand-mobile` (small grill mode) → `plan-mobile-ui` (phone-frame HTML mockup + mobile UI plan) → `implement` → `verify-mobile`
 
 The frontend must not need to re-discover the business flow or re-ask decisions and API shapes already settled in the backend.
 
@@ -35,7 +38,7 @@ Read-only on source. The only permitted write is the handoff document at `docs/h
 
 - Backend `understand` → `plan` → `implement` → `verify-backend` are done (or `plan` is done and the developer explicitly asks for an early draft) and the change affects frontend screens/UI.
 - Before starting frontend work for a backend-driven feature (e.g., a new guest-facing module that also changes existing Trips / Wash Requests / Warehouse Jobs screens).
-- Not for frontend-only tasks — there the frontend runs `understand-frontend` directly without a handoff document.
+- Not for frontend-only tasks — there the frontend runs `understand-frontend` (web) or `understand-mobile` (Android React Native) directly without a handoff document.
 
 ## Inputs (Gate)
 
@@ -87,14 +90,15 @@ Also include response conventions the frontend needs: base path, auth headers/sc
 
 ### Phase 4 — Identify what stays for the frontend small grill (do NOT answer it)
 
-List frontend-only open questions for `understand-frontend` / `plan-ui`:
+List frontend-only open questions for `understand-frontend` / `plan-ui` (web) or `understand-mobile` / `plan-mobile-ui` (Android React Native):
 
-- Screen entry points, navigation/sidebar placement, layouts, information hierarchy
+- Screen entry points, navigation placement (web sidebar/route; mobile stack screen, tab, bottom sheet, deep link), layouts, information hierarchy
 - Screen-level role visibility, buttons hidden/disabled, confirmation dialogs
-- Loading / empty / error / no-permission / validation / submitting copy and states
+- Loading / empty / error / no-network / no-permission / OS permission denied / validation / submitting copy and states
 - How derived/enum statuses are displayed and formatted
 - Whether approved design assets exist; if none, visual mockup must be approved before frontend code
 - Any existing-module UI change not fully settled in the handoff
+- For mobile only where not settled by the backend: Android device/runtime-permission expectations, offline/retry behavior, and hardware back behavior the UI must expose
 
 Do not decide UI layout, design, mockups, or component reuse here — those belong to frontend planning.
 
@@ -125,17 +129,15 @@ After saving, tell the developer:
 
 1. **Handoff path:** `docs/handoffs/<area>-frontend.md` — short summary (endpoint count, modules impacted, Draft vs Final).
 2. **Manual paste:** copy/paste this document into the frontend repo — preferred `docs/handoffs/<area>-frontend.md`, but since paste is manual it may land anywhere; keep the first heading `# Frontend Handoff: <Area Name>` intact and tell the developer the frontend skills locate it via Grep for that heading across the codebase.
-3. **Then in the frontend repo:**
-   - `understand-frontend` (handoff / small-grill mode — UI-only questions)
-   - `plan-ui` (mock HTML + UI plan)
-   - `implement`
-   - `verify-frontend`
+3. **Then in the target frontend repo:**
+   - **Web:** `understand-frontend` (handoff / small-grill mode, UI-only questions) → `plan-ui` (mock HTML + UI plan) → `implement` → `verify-frontend`
+   - **Android React Native (Expo):** `understand-mobile` (handoff / small-grill mode, UI-only questions) → `plan-mobile-ui` (phone-frame HTML mockup + mobile UI plan) → `implement` → `verify-mobile`
 4. Stop here — do not make frontend code changes from the backend session.
 
 ## Anti-Patterns
 
 - **Do not include implementation internals or secrets.** No tables/schema/classes/architecture, no `.env`/tokens/credentials, no real customer/guest personal data.
 - **Do not invent endpoints or DTO fields.** Only document implemented/verified contracts; mark missing/deferred items explicitly.
-- **Do not decide UI layout/design or mockups here.** UI layout and visual design belong to the frontend track (`plan-ui`).
+- **Do not decide UI layout/design or mockups here.** UI layout and visual design belong to the frontend track (`plan-ui` for web, `plan-mobile-ui` for Android React Native).
 - **Do not reference backend-only files as required reading.** The handoff must stand alone after manual paste into the frontend repo.
 - **Do not write a Final handoff from plan alone** without verification — mark it `Draft — APIs unverified` when implement/verify-backend hasn't been completed.

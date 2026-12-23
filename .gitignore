@@ -33,3 +33,5 @@ scripts
 .claude
 
 .opencode
+
+!guide/*.html

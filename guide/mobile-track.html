@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linengrass Mobile Track · Android Workflow Walkthrough</title>
+<style>
+  :root {
+    --paper: #f2f5f2;
+    --surface: #ffffff;
+    --surface-soft: #f8faf8;
+    --ink: #10161a;
+    --ink-2: #2b3633;
+    --muted: #5a6862;
+    --line: #d5ddd7;
+    --line-strong: #b4c1b8;
+    --accent: #3855e6;
+    --accent-dark: #2438af;
+    --accent-soft: #ecf0ff;
+    --accent-line: #c4d0ff;
+    --ok: #0f7a4b;
+    --ok-soft: #e6f5ed;
+    --fail: #b42318;
+    --fail-soft: #fdeceb;
+    --warn-soft: #fff5e0;
+    --warn-ink: #7a5200;
+    --radius-card: 18px;
+    --radius-ctl: 10px;
+    --radius-chip: 999px;
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --maxw: 1240px;
+    --shadow: 0 18px 50px -24px rgba(16, 22, 26, 0.35);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--ink);
+    background:
+      linear-gradient(rgba(16, 22, 26, 0.035) 1px, transparent 1px) 0 0 / 100% 44px,
+      linear-gradient(90deg, rgba(16, 22, 26, 0.035) 1px, transparent 1px) 0 0 / 44px 100%,
+      var(--paper);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+  }
+  a { color: var(--accent-dark); }
+  code, pre, .mono { font-family: var(--mono); }
+  .skip {
+    position: absolute; left: -999px; top: 8px; z-index: 100;
+    background: var(--ink); color: #fff; padding: 8px 14px; border-radius: var(--radius-ctl);
+  }
+  .skip:focus { left: 8px; }
+
+  /* Navigation */
+  .nav {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(242, 245, 242, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner {
+    max-width: var(--maxw); margin: 0 auto; padding: 0 24px;
+    height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; color: var(--ink); white-space: nowrap; }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 8px; background: var(--accent);
+    color: #fff; display: grid; place-items: center; font: 700 12px/1 var(--mono);
+  }
+  .nav-links { display: flex; align-items: center; gap: 28px; font-size: 14px; }
+  .nav-links a { color: var(--ink-2); text-decoration: none; white-space: nowrap; padding: 6px 0; border-bottom: 2px solid transparent; }
+  .nav-links a:hover { color: var(--accent-dark); border-bottom-color: var(--accent); }
+  @media (max-width: 560px) {
+    .nav-links { display: none; }
+  }
+
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+  .section { padding: 92px 0; border-top: 1px solid var(--line); }
+  .section:first-of-type { border-top: 0; }
+
+  /* Typography */
+  h1, h2, h3 { letter-spacing: -0.03em; line-height: 1.08; margin: 0; }
+  h1 { font-size: clamp(2.4rem, 5vw, 4.5rem); font-weight: 760; }
+  h2 { font-size: clamp(1.8rem, 3.4vw, 2.9rem); font-weight: 740; max-width: 22ch; }
+  .lede { color: var(--muted); font-size: 1.06rem; max-width: 62ch; margin: 16px 0 0; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 10px;
+    font: 600 11px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent-dark); margin-bottom: 22px;
+  }
+  .eyebrow::before { content: ""; width: 26px; height: 2px; background: var(--accent); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    height: 48px; padding: 0 22px; border-radius: var(--radius-ctl);
+    font: 600 15px/1 var(--sans); text-decoration: none; border: 1px solid transparent;
+    cursor: pointer; transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:focus-visible, .step-btn:focus-visible, a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-dark); }
+  .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+  .btn-ghost:hover { border-color: var(--ink); }
+  .btn-small { height: 38px; padding: 0 14px; font-size: 13px; }
+
+  /* Hero */
+  .hero { padding: 72px 0 88px; }
+  .hero-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 56px; align-items: center; }
+  .hero-sub { color: var(--ink-2); font-size: 1.14rem; max-width: 44ch; margin: 22px 0 0; }
+  .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
+  .hero-meta { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 34px; color: var(--muted); font-size: 13px; }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 8px; }
+  .hero-meta b { font: 600 12px/1 var(--mono); color: var(--ink); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+  /* Phone mockup */
+  .phone-stage { position: relative; display: flex; justify-content: center; padding: 18px 0; }
+  .phone {
+    width: 292px; border-radius: 42px; background: #1b2226; padding: 11px;
+    box-shadow: var(--shadow), 0 0 0 1px rgba(255,255,255,0.08) inset;
+    transform: rotate(-2deg);
+  }
+  .phone-screen { background: #fbfcfb; border-radius: 32px; overflow: hidden; position: relative; height: 566px; }
+  .p-status { display: flex; justify-content: space-between; padding: 12px 20px 4px; font: 600 11px/1 var(--sans); color: #353d3a; }
+  .p-head { padding: 14px 20px 10px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #e7ece8; }
+  .p-back { color: #353d3a; font-size: 18px; line-height: 1; }
+  .p-title { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+  .p-body { padding: 14px 16px 0; display: grid; gap: 10px; }
+  .p-card { border: 1px solid #e3e9e5; border-radius: 14px; padding: 12px; background: #fff; }
+  .p-line { height: 7px; border-radius: 4px; background: #e7ece8; margin-bottom: 7px; }
+  .p-line.short { width: 55%; }
+  .p-line.mid { width: 78%; }
+  .p-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #5c6863; }
+  .p-chip { font: 600 9px/1 var(--mono); padding: 4px 7px; border-radius: var(--radius-chip); background: var(--accent-soft); color: var(--accent-dark); }
+  .p-help { border: 1px dashed #cfd8d2; border-radius: 12px; padding: 10px 12px; font-size: 11.5px; color: #46524d; display: flex; justify-content: space-between; align-items: center; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; background: #fff;
+    border-radius: 24px 24px 0 0; box-shadow: 0 -14px 36px rgba(16, 22, 26, 0.18);
+    padding: 12px 16px 18px; border: 1px solid #e7ece8;
+  }
+  .sheet-grab { width: 38px; height: 4px; border-radius: 4px; background: #d4dcd7; margin: 0 auto 12px; }
+  .sheet-title { font-weight: 750; font-size: 15px; letter-spacing: -0.01em; }
+  .sheet-sub { font-size: 11px; color: #64716b; margin-top: 2px; }
+  .field { margin-top: 10px; border: 1px solid #e0e7e2; border-radius: 12px; padding: 9px 10px; }
+  .field-label { font: 600 9px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: #6b7872; }
+  .field-value { font-size: 12px; margin-top: 5px; color: #26302c; display: flex; justify-content: space-between; align-items: center; }
+  .qty { display: inline-flex; align-items: center; gap: 10px; border: 1px solid #dce3de; border-radius: 8px; padding: 2px 8px; font: 600 12px/1 var(--mono); }
+  .thumbs { display: flex; gap: 6px; margin-top: 7px; }
+  .thumb { width: 46px; height: 40px; border-radius: 9px; background: repeating-linear-gradient(45deg, #e8edf9 0 6px, #f3f6fd 6px 12px); border: 1px solid #cdd7f3; display: grid; place-items: center; font: 600 8px/1 var(--mono); color: var(--accent-dark); }
+  .thumb.add { border-style: dashed; background: #fff; color: #6b7872; border-color: #cdd6d1; }
+  .sheet-cta { margin-top: 12px; background: var(--accent); color: #fff; border-radius: 11px; height: 38px; display: grid; place-items: center; font-weight: 650; font-size: 13px; }
+  .float-chip {
+    position: absolute; background: var(--surface); border: 1px solid var(--line-strong);
+    border-radius: var(--radius-chip); padding: 8px 13px;
+    font: 600 11px/1 var(--mono); color: var(--ink-2); box-shadow: 0 10px 24px -16px rgba(16,22,26,0.5);
+    white-space: nowrap;
+  }
+  .chip-a { top: 26px; left: -58px; z-index: 2; }
+  .chip-b { top: 214px; right: -56px; z-index: 2; }
+  .chip-c { bottom: 58px; left: -50px; z-index: 2; }
+  @media (max-width: 980px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+    .phone-float-wrap { display: flex; justify-content: center; }
+    .float-chip { position: static; }
+  }
+  @media (max-width: 560px) {
+    .float-chip { display: none; }
+    .phone { width: min(292px, 88vw); }
+  }
+
+  /* Section heading block */
+  .sec-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; flex-wrap: wrap; margin-bottom: 38px; }
+
+  /* Problem brief */
+  .brief-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 28px; align-items: stretch; }
+  .brief-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+    padding: 30px; box-shadow: 0 22px 50px -42px rgba(16,22,26,0.5);
+  }
+  .brief-card h3 { font-size: 1.2rem; margin-bottom: 14px; }
+  .kv { display: grid; grid-template-columns: 108px 1fr; gap: 10px 16px; font-size: 14px; margin: 0; }
+  .kv dt { font: 600 11px/1.5 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+  .kv dd { margin: 0; color: var(--ink-2); }
+  .quote-line {
+    font-size: 1.18rem; line-height: 1.42; letter-spacing: -0.015em; font-weight: 560; color: var(--ink);
+    border-left: 3px solid var(--accent); padding-left: 18px; margin: 0 0 22px;
+  }
+  .chain { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .chain li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 13.5px; align-items: start; }
+  .chain li:first-child { border-top: 0; }
+  .chain .num { font: 600 11px/1.7 var(--mono); color: var(--accent-dark); }
+  .chain code { font-size: 12.5px; background: var(--surface-soft); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
+  .chain small { display: block; color: var(--muted); margin-top: 2px; font-size: 12px; }
+  .mode-note {
+    margin-top: 20px; background: var(--accent-soft); border: 1px solid var(--accent-line);
+    border-radius: 12px; padding: 13px 15px; font-size: 13px; color: var(--accent-dark);
+  }
+  @media (max-width: 900px) { .brief-grid { grid-template-columns: 1fr; } }
+
+  /* Workflow */
+  .handoff-lane {
+    display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+    border: 1px dashed var(--line-strong); border-radius: 14px; padding: 14px 18px;
+    margin-bottom: 26px; font-size: 13.5px; color: var(--ink-2); background: var(--surface-soft);
+  }
+  .handoff-lane b { font-family: var(--mono); font-size: 12px; color: var(--accent-dark); }
+  .handoff-lane .arrow { color: var(--line-strong); font-family: var(--mono); }
+
+  .workflow-grid { display: grid; grid-template-columns: 292px 1fr; gap: 28px; align-items: start; }
+  .rail {
+    position: sticky; top: 88px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius-card); padding: 14px; box-shadow: 0 22px 50px -42px rgba(16,22,26,0.5);
+  }
+  .progress { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 3px 6px 14px; }
+  .progress-bar { height: 100%; width: 16.6%; background: var(--accent); transition: width 0.35s ease; }
+  .step-btn {
+    width: 100%; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start;
+    text-align: left; background: transparent; border: 1px solid transparent; border-radius: 12px;
+    padding: 11px 10px; cursor: pointer; color: var(--ink-2); font-family: var(--sans);
+    transition: background 0.16s ease, border-color 0.16s ease;
+  }
+  .step-btn:hover { background: var(--surface-soft); }
+  .step-btn[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent-line); }
+  .step-btn .n {
+    width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    font: 600 12px/1 var(--mono); background: var(--surface-soft); border: 1px solid var(--line); color: var(--muted);
+  }
+  .step-btn[aria-selected="true"] .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step-btn .s-name { font-weight: 650; font-size: 14px; color: var(--ink); display: block; }
+  .step-btn .s-verb { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .step-btn.shared .s-name::after {
+    content: "shared"; margin-left: 7px; font: 600 9.5px/1 var(--mono); letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--muted); border: 1px solid var(--line-strong); border-radius: var(--radius-chip); padding: 3px 6px; vertical-align: 2px;
+  }
+  @media (max-width: 980px) {
+    .workflow-grid { grid-template-columns: 1fr; }
+    .rail { position: static; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+    .progress { grid-column: 1 / -1; }
+  }
+  @media (max-width: 620px) { .rail { grid-template-columns: 1fr; } }
+
+  .stage { min-width: 0; }
+  .step-panel {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+    padding: 30px; box-shadow: 0 26px 60px -48px rgba(16,22,26,0.6);
+    animation: panelIn 0.32s ease both;
+  }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .panel-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .skill-pill {
+    font: 650 12.5px/1 var(--mono); background: var(--ink); color: #fff;
+    padding: 8px 11px; border-radius: 9px;
+  }
+  .step-count { font: 600 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .step-panel h3 { font-size: clamp(1.5rem, 2.6vw, 2.05rem); margin-bottom: 12px; }
+  .step-panel p.lead { color: var(--ink-2); font-size: 1rem; max-width: 68ch; margin: 0 0 22px; }
+  .step-panel h4 { font-size: 13px; letter-spacing: 0.01em; margin: 24px 0 10px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  .step-panel h4::before { content: ""; width: 7px; height: 7px; background: var(--accent); border-radius: 2px; }
+  .step-panel ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14.5px; display: grid; gap: 6px; }
+  .step-panel ul li::marker { color: var(--accent); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
+
+  .note-box {
+    background: var(--surface-soft); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; font-size: 13.5px; color: var(--ink-2);
+  }
+  .note-box b { display: block; font: 600 10.5px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 7px; }
+  .note-box code { font-size: 12.5px; background: var(--surface); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; }
+
+  .q-list { display: grid; gap: 12px; }
+  .q-card { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: var(--surface-soft); }
+  .q-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .q-id { font: 700 12px/1 var(--mono); color: var(--accent-dark); background: var(--accent-soft); border-radius: 6px; padding: 4px 7px; }
+  .q-tag { font: 600 10.5px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .q-text { font-weight: 600; font-size: 14.5px; margin: 9px 0 6px; color: var(--ink); }
+  .q-meta { font-size: 13px; color: var(--ink-2); display: grid; gap: 4px; }
+  .q-meta span b { font-weight: 650; color: var(--ink); }
+
+  .artifact-out {
+    margin-top: 24px; border: 1px solid var(--accent-line); background: var(--accent-soft);
+    border-radius: 14px; padding: 15px 18px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center;
+  }
+  .artifact-out .lbl { font: 600 10.5px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-dark); }
+  .artifact-out code { font-size: 13px; color: var(--ink); background: var(--surface); padding: 5px 8px; border-radius: 7px; border: 1px solid var(--accent-line); }
+  .gate-stop { font-size: 12.5px; color: var(--muted); margin-top: 14px; display: flex; gap: 8px; align-items: baseline; }
+  .gate-stop b { font: 600 10.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fail); white-space: nowrap; }
+
+  .terminal {
+    background: #11181b; color: #d9e2dd; border-radius: 14px; padding: 16px 18px; overflow-x: auto;
+    font: 12.5px/1.75 var(--mono); margin: 0;
+  }
+  .terminal .c { color: #8fa09a; }
+  .terminal .g { color: #86e0ae; }
+  .terminal .b { color: #9db4ff; }
+
+  .mini-table { width: 100%; border-collapse: collapse; font-size: 13.5px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .mini-table th { text-align: left; font: 600 10.5px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: var(--surface-soft); padding: 11px 13px; border-bottom: 1px solid var(--line); }
+  .mini-table td { padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
+  .mini-table tr:last-child td { border-bottom: 0; }
+  .mini-table code { font-size: 12px; background: var(--surface-soft); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; }
+  .table-scroll { overflow-x: auto; border-radius: 14px; }
+  .decision { font: 650 10.5px/1 var(--mono); padding: 4px 8px; border-radius: var(--radius-chip); white-space: nowrap; display: inline-block; }
+  .d-reuse { background: var(--ok-soft); color: var(--ok); }
+  .d-extend { background: var(--accent-soft); color: var(--accent-dark); }
+  .d-new { background: var(--warn-soft); color: var(--warn-ink); }
+  .pill-pass { background: var(--ok-soft); color: var(--ok); font: 700 11px/1 var(--mono); padding: 5px 8px; border-radius: var(--radius-chip); white-space: nowrap; }
+  .pill-fail { background: var(--fail-soft); color: var(--fail); font: 700 11px/1 var(--mono); padding: 5px 8px; border-radius: var(--radius-chip); white-space: nowrap; }
+
+  .tasks { display: grid; gap: 10px; counter-reset: t; }
+  .task { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; background: var(--surface-soft); display: flex; gap: 12px; }
+  .task .tick { width: 18px; height: 18px; border: 1.5px solid var(--line-strong); border-radius: 5px; flex: none; margin-top: 2px; background: var(--surface); }
+  .task b { color: var(--ink); }
+  .task code { font-size: 12px; }
+
+  .findings { display: grid; gap: 10px; }
+  .finding { display: flex; gap: 12px; align-items: baseline; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; background: var(--surface-soft); }
+  .sev { font: 700 10px/1 var(--mono); padding: 4px 7px; border-radius: var(--radius-chip); white-space: nowrap; }
+  .sev-p1 { background: var(--fail-soft); color: var(--fail); }
+  .sev-p2 { background: var(--warn-soft); color: var(--warn-ink); }
+  .sev-ok { background: var(--ok-soft); color: var(--ok); }
+
+  .stage-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+  .stage-foot .progress-label { font: 600 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .stage-nav { display: flex; gap: 8px; }
+  .stage-nav button[disabled] { opacity: 0.38; cursor: not-allowed; }
+
+  /* Skills */
+  .skills-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: start; }
+  .skill-stack { display: grid; gap: 14px; }
+  .skill-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 22px 24px; }
+  .skill-card .sc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .skill-card h3 { font: 700 16px/1.2 var(--mono); letter-spacing: -0.01em; }
+  .sc-kicker { font: 600 10.5px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-dark); }
+  .skill-card p { margin: 0; font-size: 14px; color: var(--ink-2); }
+  .file-list { list-style: none; margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+  .file-list li { font: 500 12px/1.5 var(--mono); color: var(--muted); display: flex; gap: 8px; }
+  .file-list li::before { content: "+"; color: var(--accent); font-weight: 700; }
+  .shared-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 22px 24px; position: sticky; top: 88px; }
+  .shared-panel h3 { font-size: 1.05rem; margin-bottom: 6px; }
+  .shared-panel > p { margin: 0 0 14px; font-size: 13.5px; color: var(--muted); }
+  .shared-item { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .shared-item code { font-weight: 650; font-size: 12.5px; color: var(--ink); }
+  .shared-item span { color: var(--muted); text-align: right; font-size: 12.5px; }
+  @media (max-width: 900px) { .skills-grid { grid-template-columns: 1fr; } .shared-panel { position: static; } }
+
+  /* Gates */
+  .gates { background: var(--surface); border-top: 1px solid var(--line); }
+  .gate-list { list-style: none; margin: 0; padding: 0; display: grid; }
+  .gate-list li { display: grid; grid-template-columns: 76px 1fr; gap: 22px; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--line); }
+  .gate-list li:last-child { border-bottom: 1px solid var(--line); }
+  .gate-list .gn { font: 700 13px/1 var(--mono); color: var(--accent); }
+  .gate-list strong { display: block; font-size: 1.14rem; letter-spacing: -0.015em; margin-bottom: 4px; }
+  .gate-list span { color: var(--muted); font-size: 14px; }
+
+  /* Footer */
+  footer { padding: 56px 0 70px; border-top: 1px solid var(--line); }
+  .foot-grid { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+  .foot-grid h3 { font-size: 1.3rem; margin-bottom: 8px; }
+  .foot-grid p { color: var(--muted); font-size: 14px; max-width: 52ch; margin: 0; }
+  .cmd { display: flex; align-items: center; gap: 10px; background: var(--ink); color: #e7eeea; border-radius: 12px; padding: 10px 10px 10px 16px; font: 12.5px/1.4 var(--mono); margin-top: 16px; }
+  .cmd button { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); color: #fff; border-radius: 8px; padding: 7px 11px; font: 600 11px/1 var(--mono); cursor: pointer; }
+  .cmd button:hover { background: rgba(255,255,255,0.2); }
+  .foot-note { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+  @media (max-width: 640px) {
+    .section { padding: 64px 0; }
+    .hero { padding: 48px 0 64px; }
+    .step-panel { padding: 22px 18px; }
+    .brief-card { padding: 22px 18px; }
+    .kv { grid-template-columns: 1fr; gap: 3px; }
+    .kv dd { margin-bottom: 8px; }
+    .gate-list li { grid-template-columns: 44px 1fr; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top"><span class="brand-mark">LG</span> LinenGrass Skills <span class="mono" style="font-weight:500;color:var(--muted);font-size:12px;">/ mobile</span></a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#problem">The problem</a>
+      <a href="#workflow">Walkthrough</a>
+      <a href="#skills">Skill map</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- HERO -->
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow">Linengrass Skills / Mobile track</div>
+        <h1>From a customer tap to a verified Android build.</h1>
+        <p class="hero-sub">A gated skill workflow for the Linengrass React Native app, explained through one feature.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="#problem">Walk the example</a>
+          <a class="btn btn-ghost" href="#skills">See the skill map</a>
+        </div>
+        <div class="hero-meta">
+          <span><span class="dot"></span><b>6 stages</b> one feature</span>
+          <span><span class="dot"></span><b>3 new skills</b> 4 shared unchanged</span>
+          <span><span class="dot"></span><b>ADB evidence</b> screenshots, UI dump, logcat</span>
+        </div>
+      </div>
+
+      <div class="phone-float-wrap" aria-hidden="true">
+        <div class="phone-stage">
+          <span class="float-chip chip-a">adb + uiautomator</span>
+          <span class="float-chip chip-b">logcat clean</span>
+          <span class="float-chip chip-c">48dp touch targets</span>
+          <div class="phone">
+            <div class="phone-screen">
+              <div class="p-status"><span>9:41</span><span>Android</span></div>
+              <div class="p-head">
+                <span class="p-back">&#8249;</span>
+                <span class="p-title">Order Details</span>
+              </div>
+              <div class="p-body">
+                <div class="p-card">
+                  <div class="p-row" style="margin-bottom:8px;"><b>Order #4821</b><span class="p-chip">Delivered</span></div>
+                  <div class="p-line mid"></div>
+                  <div class="p-line short" style="margin-bottom:0;"></div>
+                </div>
+                <div class="p-help"><span>Need help with this order?</span><b>Report</b></div>
+              </div>
+              <div class="sheet">
+                <div class="sheet-grab"></div>
+                <div class="sheet-title">Report an issue</div>
+                <div class="sheet-sub">Delivered items on order #4821</div>
+                <div class="field">
+                  <div class="field-label">Item</div>
+                  <div class="field-value"><span>Cotton shirt</span><span style="color:#6b7872;font-size:11px;">Change</span></div>
+                </div>
+                <div class="field">
+                  <div class="field-label">Quantity affected</div>
+                  <div class="field-value"><span>2 of 5</span><span class="qty"><span>+</span>2<span>+</span></span></div>
+                </div>
+                <div class="field">
+                  <div class="field-label">Photo evidence</div>
+                  <div class="thumbs"><span class="thumb">IMG 1</span><span class="thumb">IMG 2</span><span class="thumb add">Add</span></div>
+                </div>
+                <div class="sheet-cta">Submit issue</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section class="section reveal" id="problem">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2>The feature we will follow</h2>
+          <p class="lede">One realistic request in the Linengrass Customer App, small enough to see every handoff clearly.</p>
+        </div>
+      </div>
+      <div class="brief-grid">
+        <article class="brief-card">
+          <h3>Request brief</h3>
+          <p class="quote-line">A customer on a delivered order can report a damaged or missing item with quantity and photos, without leaving the order details screen.</p>
+          <dl class="kv">
+            <dt>App</dt>
+            <dd>Linengrass Customer App, Expo SDK 54, React Native 0.81, Android</dd>
+            <dt>Entry</dt>
+            <dd>Existing Order Details screen, using the help action already present on it</dd>
+            <dt>Done</dt>
+            <dd>One submission with photo evidence, visible on the order, and a clear recovery when camera access is denied or the network drops</dd>
+            <dt>Track</dt>
+            <dd>Frontend-only mobile task, so discovery runs in Mode B full discovery</dd>
+          </dl>
+        </article>
+        <article class="brief-card">
+          <h3>What each stage hands forward</h3>
+          <ol class="chain">
+            <li><span class="num">01</span><div><b>understand-mobile</b><br><code>docs/understanding/issue-report-mobile.md</code><small>Confirmed flow, roles, device states, decisions table</small></div></li>
+            <li><span class="num">02</span><div><b>plan-mobile-ui</b><br><code>docs/mockups/issue-report.html</code><br><code>docs/plans/2026-12-23-issue-report-mobile.md</code><small>Mockup for sign-off, then a phased file-level plan</small></div></li>
+            <li><span class="num">03</span><div><b>implement</b><br><code>staged diff + progress log</code><small>One plan phase per session, verified once</small></div></li>
+            <li><span class="num">04</span><div><b>verify-mobile</b><br><code>.tmp/verify-mobile/</code><small>Screenshots, UI dumps, logcat, results table</small></div></li>
+          </ol>
+          <div class="mode-note"><b>Backend-driven variant:</b> when a backend feature drives this, <code>frontend-handoff</code> compiles the contract in the backend repo. Paste it into the app repo, and <code>understand-mobile</code> runs Mode A: a small grill with mobile/UI questions only. The rest of the track is identical.</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORKFLOW -->
+  <section class="section reveal" id="workflow">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2>Six moves, one feature</h2>
+          <p class="lede">Pick a stage. Each stage reads the previous artifact, does one job, and hands a concrete file or evidence set to the next.</p>
+        </div>
+      </div>
+
+      <div class="handoff-lane">
+        <b>Optional lane</b>
+        <span>backend repo: <b>frontend-handoff</b></span>
+        <span class="arrow">&#8594;</span>
+        <span>paste <code>docs/handoffs/issue-report-frontend.md</code> into the app repo</span>
+        <span class="arrow">&#8594;</span>
+        <span><b>understand-mobile</b> runs Mode A small grill, then rejoins at stage 02</span>
+      </div>
+
+      <div class="workflow-grid">
+        <aside class="rail" aria-label="Workflow stages">
+          <div class="progress" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+          <button class="step-btn" type="button" role="tab" id="tab-1" aria-controls="panel-1" aria-selected="true" data-step="1" tabindex="0">
+            <span class="n">01</span><span><span class="s-name">understand-mobile</span><span class="s-verb">Align flow and decisions</span></span>
+          </button>
+          <button class="step-btn" type="button" role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" data-step="2" tabindex="-1">
+            <span class="n">02</span><span><span class="s-name">plan-mobile-ui</span><span class="s-verb">Observe, audit reuse, design</span></span>
+          </button>
+          <button class="step-btn shared" type="button" role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" data-step="3" tabindex="-1">
+            <span class="n">03</span><span><span class="s-name">implement</span><span class="s-verb">Build one phase per run</span></span>
+          </button>
+          <button class="step-btn shared" type="button" role="tab" id="tab-4" aria-controls="panel-4" aria-selected="false" data-step="4" tabindex="-1">
+            <span class="n">04</span><span><span class="s-name">code-review</span><span class="s-verb">Review the staged diff</span></span>
+          </button>
+          <button class="step-btn" type="button" role="tab" id="tab-5" aria-controls="panel-5" aria-selected="false" data-step="5" tabindex="-1">
+            <span class="n">05</span><span><span class="s-name">verify-mobile</span><span class="s-verb">Prove it on Android</span></span>
+          </button>
+          <button class="step-btn shared" type="button" role="tab" id="tab-6" aria-controls="panel-6" aria-selected="false" data-step="6" tabindex="-1">
+            <span class="n">06</span><span><span class="s-name">session-done</span><span class="s-verb">Write the closing record</span></span>
+          </button>
+        </aside>
+
+        <div class="stage">
+          <!-- STEP 1 -->
+          <article class="step-panel" role="tabpanel" id="panel-1" aria-labelledby="tab-1" data-panel="1">
+            <div class="panel-top">
+              <span class="skill-pill">understand-mobile</span>
+              <span class="step-count">Step 01 of 06 · Discover</span>
+            </div>
+            <h3>Align the flow before anyone opens an editor</h3>
+            <p class="lead">Acts as the product manager. Reads docs first, then the app code only for what a customer actually sees: screens, bottom sheets, labels, permission prompts, empty and error copy. Maps the current flow, drafts the new one, and asks every UX question in one pass. No components, hooks, or API shapes in this stage.</p>
+
+            <h4>What it inspects in the repo</h4>
+            <ul>
+              <li>Business docs and existing briefs (<code>docs/Business.md</code>, <code>CONTEXT.md</code>, <code>docs/understanding/</code>)</li>
+              <li>User-visible behavior in <code>app/order-details.tsx</code>, <code>app/help-support.tsx</code>, and the issue flow under <code>features/issues/</code></li>
+              <li>Existing copy for permission denial, form validation, and empty states, treated as business evidence</li>
+            </ul>
+
+            <h4>Questions asked upfront (sample)</h4>
+            <div class="q-list">
+              <div class="q-card">
+                <div class="q-head"><span class="q-id">Q1</span><span class="q-tag">Device &amp; States / Photo capture</span></div>
+                <div class="q-text">If camera permission is denied, what should the customer see?</div>
+                <div class="q-meta">
+                  <span><b>Recommended:</b> inline message with an Open settings action, while the gallery picker stays available.</span>
+                  <span><b>Why:</b> decides the capture step and the recovery path when the OS blocks the camera.</span>
+                  <span><b>Depends on:</b> none</span>
+                </div>
+              </div>
+              <div class="q-card">
+                <div class="q-head"><span class="q-id">Q2</span><span class="q-tag">States &amp; Copy / Submit</span></div>
+                <div class="q-text">What happens when the network drops during submit?</div>
+                <div class="q-meta">
+                  <span><b>Recommended:</b> keep the draft on screen, show inline retry, block duplicate submissions.</span>
+                  <span><b>Why:</b> sets the offline and failure states customers expect on a phone.</span>
+                  <span><b>Depends on:</b> none</span>
+                </div>
+              </div>
+              <div class="q-card">
+                <div class="q-head"><span class="q-id">Q3</span><span class="q-tag">Existing Module Impact / Orders list</span></div>
+                <div class="q-text">Does the Orders list change, and who acts there?</div>
+                <div class="q-meta">
+                  <span><b>Recommended:</b> display-only Issue open badge on affected orders, no new actions on the list.</span>
+                  <span><b>Why:</b> keeps scope explicit and stops silent changes to an existing screen.</span>
+                  <span><b>Depends on:</b> Q1</span>
+                </div>
+              </div>
+              <div class="q-card">
+                <div class="q-head"><span class="q-id">Q4</span><span class="q-tag">Design &amp; Review</span></div>
+                <div class="q-text">No approved design exists. Must a mockup be approved before code?</div>
+                <div class="q-meta">
+                  <span><b>Recommended:</b> mockup-first. A phone-frame HTML mockup is reviewed and signed off before Phase 1.</span>
+                  <span><b>Why:</b> locks the layout and states before planning tasks.</span>
+                  <span><b>Depends on:</b> none</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="artifact-out">
+              <span class="lbl">Hands forward</span>
+              <code>docs/understanding/issue-report-mobile.md</code>
+            </div>
+            <div class="gate-stop"><b>Hard stop</b> Confirmed brief only. No source edits, no components, no API design. Next step needs the developer to confirm the final flow and the decisions table.</div>
+          </article>
+
+          <!-- STEP 2 -->
+          <article class="step-panel" role="tabpanel" id="panel-2" aria-labelledby="tab-2" data-panel="2" hidden>
+            <div class="panel-top">
+              <span class="skill-pill">plan-mobile-ui</span>
+              <span class="step-count">Step 02 of 06 · Observe, audit, design, plan</span>
+            </div>
+            <h3>Watch it on Android first, then design from proof</h3>
+            <p class="lead">Opens the running dev build on the emulator and observes the real screen before proposing anything. Then runs the Mobile UI Reuse and State Gate across the app layers, writes a per-screen design spec, builds a clickable HTML mockup in a mobile screen layout for Phase 0 review (just like <code>plan-ui</code> does on the frontend web track), asks every technical and design question in one message, and produces a phased plan. Read-only on source.</p>
+
+            <h4>Observe with real device evidence</h4>
+            <pre class="terminal"><span class="c"># read-only walk of Order Details on the running Android build</span>
+adb devices
+adb exec-out screencap -p &gt; .tmp/plan-mobile-ui/order-details.png
+adb shell uiautomator dump &amp;&amp; adb shell cat /sdcard/window_dump.xml
+adb logcat ReactNativeJS:V AndroidDebug:V *:S</pre>
+
+            <h4>Mobile UI Reuse and State Gate (found in the codebase)</h4>
+            <div class="table-scroll">
+              <table class="mini-table">
+                <thead>
+                  <tr><th>Need</th><th>Existing candidate checked</th><th>Decision</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Dismissible sheet shell</td><td><code>components/bottom-sheet-wrapper.tsx</code>, already wraps the issue sheet</td><td><span class="decision d-extend">Extend</span></td></tr>
+                  <tr><td>Camera and gallery capture</td><td><code>features/issues/components/image-uploader.tsx</code>, handles permission and haptics</td><td><span class="decision d-reuse">Reuse</span></td></tr>
+                  <tr><td>Quantity stepper</td><td><code>features/issues/components/quantity-input.tsx</code></td><td><span class="decision d-reuse">Reuse</span></td></tr>
+                  <tr><td>Entry point</td><td>Existing <code>app/order-details.tsx</code> help action ("Need help?"), no new route</td><td><span class="decision d-extend">Extend</span></td></tr>
+                  <tr><td>Theme and motion</td><td><code>constants/Colors.ts</code>, Paper theme, <code>constants/motion.ts</code></td><td><span class="decision d-reuse">Reuse</span></td></tr>
+                  <tr><td>New shared component</td><td>None needed after the three-pattern small-change check</td><td><span class="decision d-reuse">No new</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h4>Design spec for the screen (summary)</h4>
+            <div class="two-col">
+              <div class="note-box"><b>Layout and components</b>Order Details keeps its header. The existing sheet wrapper gains a Report an issue body: product selector, quantity stepper, photo row, optional note, primary submit. Reused Paper inputs and existing shared components, no new route.</div>
+              <div class="note-box"><b>Device behavior</b>Safe area padding, keyboard-aware sheet, 48dp targets, TalkBack labels on photo remove, hardware back closes the sheet and asks to discard only when the draft is dirty.</div>
+            </div>
+
+            <h4>States the design spec must cover</h4>
+            <ul>
+              <li>Loading, empty photo row, validation errors, submitting disabled state, success confirmation</li>
+              <li>Offline submit failure with draft kept and inline retry, no duplicate requests</li>
+              <li>Camera permission denied inside the sheet, gallery path still available</li>
+            </ul>
+
+            <h4>Phase 0 HTML mockup (mobile screen layout)</h4>
+            <div class="two-col">
+              <div class="note-box"><b>Same mockup-first flow as frontend</b>Just like <code>plan-ui</code> writes a self-contained, offline-safe HTML mockup at <code>docs/mockups/&lt;slug&gt;.html</code> before any code phase, <code>plan-mobile-ui</code> creates <code>docs/mockups/issue-report.html</code> (never inside <code>app/</code> or <code>features/</code>) whenever mockup-first is selected.</div>
+              <div class="note-box"><b>Phone-frame layout and state switches</b>Rendered in a mobile screen frame (Android viewport, safe areas, bottom sheet, 48dp touch targets) with clickable views for every affected screen, existing-module change (Orders list badge), and device state (camera denied, offline retry) so you can inspect and sign off before Phase 1 starts.</div>
+            </div>
+
+            <h4>Technical questions asked upfront</h4>
+            <ul>
+              <li>Does this need a new permission? No. Camera is already declared in Expo config and the runtime rationale is reused.</li>
+              <li>New backend contract? No. <code>api/issues.ts</code> already exposes <code>createOrderIssue</code> and <code>uploadIssueImage</code>; any pasted handoff wins if it differs.</li>
+              <li>New dependency? No. A proposed cropping library is rejected in favor of <code>expo-image-picker</code>.</li>
+            </ul>
+
+            <div class="artifact-out">
+              <span class="lbl">Hands forward</span>
+              <code>docs/mockups/issue-report.html</code>
+              <code>docs/plans/2026-12-23-issue-report-mobile.md</code>
+            </div>
+            <div class="gate-stop"><b>Gates</b> Mockup-first: Phase 0 approval must be recorded before Phase 1. Plan keeps the exact sections <code>implement</code> reads: phases, UI and state reuse proof, progress log, deviations, blocking questions, deferred points. Blocking questions must be empty.</div>
+          </article>
+
+          <!-- STEP 3 -->
+          <article class="step-panel" role="tabpanel" id="panel-3" aria-labelledby="tab-3" data-panel="3" hidden>
+            <div class="panel-top">
+              <span class="skill-pill">implement</span>
+              <span class="step-count">Step 03 of 06 · Shared with the web track</span>
+            </div>
+            <h3>Execute exactly one phase, then stop</h3>
+            <p class="lead">The same <code>implement</code> skill the web track uses. It resumes from the plan progress log, picks the first unfinished phase, implements every task completely, verifies once with the signed-off commands, stages the diff without committing, and updates the progress log.</p>
+
+            <h4>Phase 1 in this plan, for example</h4>
+            <div class="tasks">
+              <div class="task"><span class="tick"></span><div><b>Task 1: Order Details entry point.</b> Add the Report an issue action to the existing help area and open the issue sheet. Test cases TC-1, TC-3.</div></div>
+              <div class="task"><span class="tick"></span><div><b>Task 2: Sheet body composition.</b> Compose the existing sheet wrapper, uploader, stepper, and product selector into the report flow. Test case TC-2.</div></div>
+              <div class="task"><span class="tick"></span><div><b>Step 3: Stage for review.</b> <code>git add</code> the changed files. Commit only when the developer asks.</div></div>
+            </div>
+
+            <h4>Phase checkpoint</h4>
+            <pre class="terminal">npx tsc --noEmit        <span class="c"># types align across the phase</span>
+npm run lint            <span class="c"># changed paths stay clean</span>
+npm test                <span class="c"># unit tests named by the plan</span></pre>
+
+            <h4>What it never does</h4>
+            <ul>
+              <li>Does not start the next phase, even when this one finishes early</li>
+              <li>Does not reopen settled decisions or stop for deferred items</li>
+              <li>Does not claim any live Android scenario passed from unit tests alone; those are pending until <code>verify-mobile</code></li>
+            </ul>
+
+            <div class="artifact-out">
+              <span class="lbl">Hands forward</span>
+              <code>staged diff + updated progress log</code>
+            </div>
+          </article>
+
+          <!-- STEP 4 -->
+          <article class="step-panel" role="tabpanel" id="panel-4" aria-labelledby="tab-4" data-panel="4" hidden>
+            <div class="panel-top">
+              <span class="skill-pill">code-review</span>
+              <span class="step-count">Step 04 of 06 · Shared with the web track</span>
+            </div>
+            <h3>Read the staged diff with fresh eyes</h3>
+            <p class="lead">Reviews the branch changes against the review rules before anyone runs live verification. It checks correctness, reuse, and whether the change matches the plan the developer already approved.</p>
+
+            <h4>Sample findings on this feature</h4>
+            <div class="findings">
+              <div class="finding"><span class="sev sev-ok">PASS</span><span>Mirrors the existing issue flow: <code>ImageUploader</code> reused, permission copy matches the confirmed brief.</span></div>
+              <div class="finding"><span class="sev sev-p1">P1</span><span>Photo remove button has no accessible name. It needs a label before verification, since TalkBack users cannot identify the action.</span></div>
+              <div class="finding"><span class="sev sev-p2">P2</span><span>Submit handler builds the payload inline. Move the mapping to the existing <code>lib/issues.ts</code> helper so the retry path and first submit share one rule.</span></div>
+            </div>
+
+            <h4>Handoff reminder</h4>
+            <ul>
+              <li>For this mobile change, the required next check is <code>verify-mobile</code> on the Android emulator or device, not a browser pass</li>
+              <li>Review does not verify live runtime behavior, device permissions, or offline states</li>
+            </ul>
+
+            <div class="artifact-out">
+              <span class="lbl">Hands forward</span>
+              <code>reviewed diff ready for live Android verification</code>
+            </div>
+          </article>
+
+          <!-- STEP 5 -->
+          <article class="step-panel" role="tabpanel" id="panel-5" aria-labelledby="tab-5" data-panel="5" hidden>
+            <div class="panel-top">
+              <span class="skill-pill">verify-mobile</span>
+              <span class="step-count">Step 05 of 06 · Prove on Android</span>
+            </div>
+            <h3>Prove it on the real Android surface</h3>
+            <p class="lead">Exercises the change on the running emulator or device with ADB evidence. Captures screenshots, UI hierarchy, logcat and Metro logs, and checks the Android verification matrix from the plan. Clear code bugs are fixed and re-verified, capped at three attempts per issue. Expo web preview or unit tests never count as Android proof.</p>
+
+            <h4>Android verification matrix (excerpt)</h4>
+            <div class="table-scroll">
+              <table class="mini-table">
+                <thead>
+                  <tr><th>Case</th><th>Device state and action</th><th>Expected result</th><th>Evidence</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><b>UI-1</b><br>Happy path</td>
+                    <td>Delivered order, tap Report an issue, add two photos, submit</td>
+                    <td>Success state, issue visible on the order, no console or logcat errors</td>
+                    <td>Screenshot + UI dump <span class="pill-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td><b>UI-2</b><br>Camera denied</td>
+                    <td><code>adb shell pm revoke ... CAMERA</code>, tap Add photo</td>
+                    <td>Inline guidance with Open settings, gallery path still works</td>
+                    <td>Screenshot <span class="pill-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td><b>UI-3</b><br>Offline submit</td>
+                    <td>Airplane mode on, tap Submit, then restore network</td>
+                    <td>Draft kept, inline retry shown, retry submits once with no duplicate</td>
+                    <td>Screenshot + logcat <span class="pill-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td><b>UI-4</b><br>Hardware back</td>
+                    <td>Dirty sheet, <code>adb shell input keyevent 4</code></td>
+                    <td>Discard confirmation appears, cancel keeps the draft</td>
+                    <td>Screenshot <span class="pill-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td><b>UI-5</b><br>Accessibility</td>
+                    <td>TalkBack sweep of the sheet, inspect touch targets</td>
+                    <td>Every action has a spoken label, targets are at least 48dp</td>
+                    <td>UI dump <span class="pill-pass">PASS</span></td>
+                  </tr>
+                  <tr>
+                    <td><b>UI-6</b><br>Logcat</td>
+                    <td><code>adb logcat ReactNativeJS:V AndroidRuntime:E *:S</code></td>
+                    <td>No new warnings or crashes from the changed flow</td>
+                    <td>Logcat <span class="pill-pass">PASS</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h4>Fix and re-verify loop</h4>
+            <ul>
+              <li>A code bug gets a root-cause fix, static checks rerun, then the failed case plus affected cases rerun</li>
+              <li>A missing role, login, dev build, or emulator problem is an environment block: stop and ask, never edit code around it</li>
+              <li>Cleanup restores revoked permissions, network, font scale, and deletes any test issue created through the UI</li>
+            </ul>
+
+            <div class="artifact-out">
+              <span class="lbl">Hands forward</span>
+              <code>.tmp/verify-mobile/ evidence + results table</code>
+            </div>
+            <div class="gate-stop"><b>Hard rule</b> Never weaken or skip a case to get a PASS. Unreachable roles or states are reported NOT VERIFIED with the reason.</div>
+          </article>
+
+          <!-- STEP 6 -->
+          <article class="step-panel" role="tabpanel" id="panel-6" aria-labelledby="tab-6" data-panel="6" hidden>
+            <div class="panel-top">
+              <span class="skill-pill">session-done</span>
+              <span class="step-count">Step 06 of 06 · Shared with the web track</span>
+            </div>
+            <h3>Close the loop with one honest record</h3>
+            <p class="lead">Writes a dated session record that reads the live session, the plan, and git evidence. It captures the problem, what was planned, which decisions the human corrected mid-flight, and what actually landed.</p>
+
+            <h4>What the record answers</h4>
+            <ul>
+              <li>What problem started the session and what plan phases finished</li>
+              <li>Which human corrections changed the direction, for example keeping gallery capture when camera permission is denied</li>
+              <li>Where the implementation matched the plan log and where it deviated</li>
+              <li>What remains deferred or NOT VERIFIED for the next session</li>
+            </ul>
+
+            <div class="artifact-out">
+              <span class="lbl">Skill output</span>
+              <code>docs/sessions/YYYY-MM-DD-issue-report-mobile.md</code>
+            </div>
+            <div class="gate-stop"><b>End of track</b> The feature is implemented, reviewed, proven on Android, and recorded.</div>
+          </article>
+
+          <div class="stage-foot">
+            <span class="progress-label" id="progressLabel">Step 1 of 6</span>
+            <div class="stage-nav">
+              <button class="btn btn-ghost btn-small" type="button" id="prevBtn">&#8592; Previous</button>
+              <button class="btn btn-primary btn-small" type="button" id="nextBtn">Next stage &#8594;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SKILLS -->
+  <section class="section reveal" id="skills">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2>The mobile track at a glance</h2>
+          <p class="lede">Three new skills carry the Android-specific work. Four skills are shared with the existing web track with zero changes to their behaviour.</p>
+        </div>
+      </div>
+      <div class="skills-grid">
+        <div class="skill-stack">
+          <article class="skill-card">
+            <div class="sc-head"><h3>understand-mobile</h3><span class="sc-kicker">Discover · no technical design</span></div>
+            <p>Mobile version of <code>understand-frontend</code>. Mode B full discovery or Mode A small grill on a pasted backend handoff. Asks the user, role, flow, state, permission, offline, and mockup questions upfront, then confirms the brief.</p>
+            <ul class="file-list">
+              <li>skills/understand-mobile/SKILL.md</li>
+            </ul>
+          </article>
+          <article class="skill-card">
+            <div class="sc-head"><h3>plan-mobile-ui</h3><span class="sc-kicker">Observe · reuse gate · design · plan</span></div>
+            <p>Mobile version of <code>plan-ui</code>. Observes the running Android build, completes the mobile reuse gate, designs the screen spec with device states, builds a clickable mobile-layout HTML mockup for Phase 0 approval, and writes the phased plan.</p>
+            <ul class="file-list">
+              <li>skills/plan-mobile-ui/SKILL.md</li>
+              <li>references/linengrass-mobile-engineering-guidelines.md</li>
+              <li>references/mobile-ui-reuse-and-state-gate.md</li>
+              <li>references/mobile-design-and-ux-checklist.md</li>
+              <li>references/mobile-plan-template.md</li>
+              <li>references/plan-review-and-self-review.md</li>
+            </ul>
+          </article>
+          <article class="skill-card">
+            <div class="sc-head"><h3>verify-mobile</h3><span class="sc-kicker">Live Android verification</span></div>
+            <p>Mobile version of <code>verify-frontend</code>. Runs the plan's Android matrix on an emulator or device with ADB evidence, fixes clear code bugs, re-verifies up to three attempts, and reports PASS, FAIL, or NOT VERIFIED.</p>
+            <ul class="file-list">
+              <li>skills/verify-mobile/SKILL.md</li>
+              <li>references/android-verification-toolkit.md</li>
+            </ul>
+          </article>
+        </div>
+
+        <aside class="shared-panel">
+          <h3>Shared, unchanged</h3>
+          <p>These already fit the mobile track because they read the plan contract, not the platform.</p>
+          <div class="shared-item"><code>implement</code><span>one plan phase per run, stages the diff</span></div>
+          <div class="shared-item"><code>code-review</code><span>reviews the staged branch changes</span></div>
+          <div class="shared-item"><code>session-done</code><span>dated closing record with git evidence</span></div>
+          <div class="shared-item"><code>frontend-handoff</code><span>backend contract for Mode A mobile features</span></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- GATES -->
+  <section class="section gates reveal">
+    <div class="wrap">
+      <h2>Five gates that never move</h2>
+      <ol class="gate-list">
+        <li><span class="gn">01</span><div><strong>No code before a confirmed flow</strong><span>Discovery ends at the mobile brief with settled decisions and an empty blocking list. Source stays untouched.</span></div></li>
+        <li><span class="gn">02</span><div><strong>No invented backend contract</strong><span>The frontend consumes verified endpoints from the handoff or existing <code>api/</code> modules. Missing contract means a blocking question, never a guess.</span></div></li>
+        <li><span class="gn">03</span><div><strong>No new shared piece without proof</strong><span>Every new shared component, route, permission, native module, or dependency needs exact usage evidence, the three-pattern small-change check, and developer sign-off.</span></div></li>
+        <li><span class="gn">04</span><div><strong>No code phase before mockup approval</strong><span>When mockup-first is chosen, the phone-frame HTML mockup is reviewed and approved before Phase 1 starts.</span></div></li>
+        <li><span class="gn">05</span><div><strong>No PASS without Android evidence</strong><span>Screenshots, UI dumps, logcat, and Metro logs from the device or emulator. Web preview and unit tests are never a substitute.</span></div></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <h3>Install the skills</h3>
+        <p>Add the suite into a project's local skills folder, then reload your agent.</p>
+        <div class="cmd">
+          <span id="cmdText">npx skills add akshith2k4/LinenGrass-Skills --copy -y</span>
+          <button type="button" id="copyBtn" aria-label="Copy install command">Copy</button>
+        </div>
+      </div>
+      <div>
+        <h3>Next step</h3>
+        <p>This walkthrough defines the mobile track blueprint. Next, the three skill folders and their references get added under <code>skills/</code>, followed by README updates.</p>
+      </div>
+    </div>
+    <div class="foot-note">
+      <span>Linengrass Skills · Mobile track walkthrough</span>
+      <span>Example feature: Report an issue from Order Details in the Linengrass Customer App</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var stepButtons = Array.prototype.slice.call(document.querySelectorAll('.step-btn'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.step-panel'));
+  var progressBar = document.getElementById('progressBar');
+  var progressLabel = document.getElementById('progressLabel');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var total = panels.length;
+  var current = 1;
+
+  function showStep(n, syncHash) {
+    if (n < 1) n = 1;
+    if (n > total) n = total;
+    current = n;
+    stepButtons.forEach(function (btn) {
+      var active = Number(btn.dataset.step) === n;
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.tabIndex = active ? 0 : -1;
+    });
+    panels.forEach(function (panel) {
+      var active = Number(panel.dataset.panel) === n;
+      if (active) {
+        panel.removeAttribute('hidden');
+      } else {
+        panel.setAttribute('hidden', '');
+      }
+    });
+    progressBar.style.width = (n / total * 100).toFixed(2) + '%';
+    progressLabel.textContent = 'Step ' + n + ' of ' + total;
+    prevBtn.disabled = n === 1;
+    nextBtn.disabled = n === total;
+    if (syncHash !== false && history.replaceState) {
+      history.replaceState(null, '', '#step-' + n);
+    }
+  }
+
+  stepButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      showStep(Number(btn.dataset.step));
+    });
+    btn.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        var next = stepButtons[(stepButtons.indexOf(btn) + 1) % stepButtons.length];
+        next.focus();
+        showStep(Number(next.dataset.step));
+      } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        var prev = stepButtons[(stepButtons.indexOf(btn) - 1 + stepButtons.length) % stepButtons.length];
+        prev.focus();
+        showStep(Number(prev.dataset.step));
+      }
+    });
+  });
+
+  prevBtn.addEventListener('click', function () { showStep(current - 1); });
+  nextBtn.addEventListener('click', function () { showStep(current + 1); });
+
+  var initial = 1;
+  var hashMatch = /^#step-(\d+)$/.exec(window.location.hash || '');
+  if (hashMatch) initial = Number(hashMatch[1]);
+  showStep(initial, Boolean(hashMatch));
+
+  // Copy install command
+  var copyBtn = document.getElementById('copyBtn');
+  var cmdText = document.getElementById('cmdText');
+  copyBtn.addEventListener('click', function () {
+    var text = cmdText.textContent;
+    function done() {
+      copyBtn.textContent = 'Copied';
+      window.setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {});
+    } else {
+      var range = document.createRange();
+      range.selectNodeContents(cmdText);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      try { document.execCommand('copy'); done(); } catch (e) {}
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -107,7 +107,7 @@ If any scenario in Phase 3 fails:
 ### Phase 5 — Cleanup and Report
 
 1. **Cleanup**: Delete or roll back any test records created during verification.
-2. **Frontend handoff (if the change has frontend/UI impact):** after the verification report, run the `frontend-handoff` skill in this backend repo to compile `docs/handoffs/<area>-frontend.md` from verified endpoints/request-response bodies/errors/statuses (use the verified evidence — not the plan alone; mark `Final — verified` with backend commit; note deviations). This document is manually pasted into the frontend repo for `understand-frontend` (small grill) → `plan-ui` (mock HTML + UI plan) → `implement` → `verify-frontend`.
+2. **Frontend handoff (if the change has frontend/UI impact):** after the verification report, run the `frontend-handoff` skill in this backend repo to compile `docs/handoffs/<area>-frontend.md` from verified endpoints/request-response bodies/errors/statuses (use the verified evidence — not the plan alone; mark `Final — verified` with backend commit; note deviations). This document is manually pasted into the frontend repo, then the web frontend runs `understand-frontend` (small grill) → `plan-ui` (mock HTML + UI plan) → `implement` → `verify-frontend`, or the Android React Native app runs `understand-mobile` (small grill) → `plan-mobile-ui` (phone-frame mockup + mobile UI plan) → `implement` → `verify-mobile`.
 3. **Report**:
    - **Scope verified**: files, endpoints, and DB tables/objects covered.
    - **Tools & environment used**: Postman environment/collection and MySQL MCP used (confirming zero secret exposure).

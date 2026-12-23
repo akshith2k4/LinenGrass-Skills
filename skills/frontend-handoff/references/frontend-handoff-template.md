@@ -6,7 +6,7 @@
 - **Backend commit:** `<hash>` · **Backend verification:** `<verify-backend report / date>`
 - **Intended frontend path after paste:** `docs/handoffs/<area>-frontend.md`
 
-> This document is self-contained: the frontend repo does not have the backend code or docs. Everything needed by `understand-frontend` (small grill) and `plan-ui` is here.
+> This document is self-contained: the frontend repo does not have the backend code or docs. Everything needed by the web frontend track (`understand-frontend` small grill and `plan-ui`) or the Android React Native track (`understand-mobile` small grill and `plan-mobile-ui`) is here.
 
 ## 1. What this change is
 
@@ -134,17 +134,18 @@ One paragraph in business/user terms: the problem and the outcome the UI must su
 
 ## 12. Open questions for the frontend small grill (UI-only)
 
-Leave unanswered here — `understand-frontend` / `plan-ui` settles these:
+Leave unanswered here — `understand-frontend` / `plan-ui` (web) or `understand-mobile` / `plan-mobile-ui` (Android React Native) settles these:
 
-- Screen entry points, navigation/sidebar placement, layout/information hierarchy
+- Screen entry points and navigation placement (web sidebar/route; mobile stack screen, tab, bottom sheet, deep link), layout/information hierarchy
 - Screen-level role visibility, hidden/disabled actions, confirmation dialogs
-- Loading/empty/error/no-permission/validation/submitting copy and states
-- Approved design assets? If none, mock HTML must be approved before frontend code
+- Loading/empty/error/no-network/no-permission/OS permission denied/validation/submitting copy and states
+- Approved design assets? If none, visual mockup must be approved before frontend code
 - Any existing-module UI change not already fixed by the backend contract
+- For mobile only where not settled by the backend: device/runtime-permission expectations, offline/retry behavior, and hardware back behavior the UI must expose
 
 ## 13. Frontend workflow (after paste)
 
 1. Paste this file into the frontend repo at `docs/handoffs/<area>-frontend.md`.
-2. Run `understand-frontend` (handoff / small-grill mode) → `docs/understanding/<area>-ui.md`.
-3. Run `plan-ui` → mock HTML + UI plan.
-4. Run `implement` → `verify-frontend`.
+2. Run the target track's discovery in handoff / small-grill mode → `docs/understanding/<area>-ui.md` (web) or `docs/understanding/<area>-mobile.md` (mobile).
+3. Run `plan-ui` (web mock HTML + UI plan) or `plan-mobile-ui` (mobile phone-frame mockup + UI plan).
+4. Run `implement` → `verify-frontend` (web) or `verify-mobile` (Android React Native).

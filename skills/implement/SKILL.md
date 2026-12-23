@@ -71,8 +71,8 @@ Do not use for: exploratory work (use a spike), planning (use plan), or when the
 | **Plan document** | `docs/plans/YYYY-MM-DD-<task>.md` | Stop. Run the plan skill first. |
 | **Phases defined** | Plan's `## Phases` section | Stop. Route back to plan to group the tasks into phases. |
 | **No blocking questions** | Plan's `## Blocking questions` is empty | Stop. Route back to plan. |
-| **Reuse proof** (backend: `## Reuse & domain-fit proof`; frontend: `## UI & state reuse proof`) | Plan's reuse-proof section (Reality & Reuse Gate for backend / UI Reuse & State Gate for frontend) | Stop. Route back to `plan` (backend, or `entity-domain-design` if the gate is missing) or `plan-ui` (frontend) — do not implement a plan without completed reuse proof. |
-| **Existing-module impact alignment** *(frontend plans)* | Brief's `Existing module impact` table vs plan's Screen & Route Impact Map / `## Existing module impact` | Stop. Route back to `plan-ui` if a brief touchpoint marked `changes in module` is missing from the plan, marked untouched/display-only, or deferred without recorded developer sign-off. Do not execute around it. |
+| **Reuse proof** (backend: `## Reuse & domain-fit proof`; frontend/mobile: `## UI & state reuse proof`) | Plan's reuse-proof section (Reality & Reuse Gate for backend / UI Reuse & State Gate for web frontend / Mobile UI Reuse & State Gate for mobile) | Stop. Route back to `plan` (backend, or `entity-domain-design` if the gate is missing), `plan-ui` (web frontend), or `plan-mobile-ui` (mobile) — do not implement a plan without completed reuse proof. |
+| **Existing-module impact alignment** *(frontend/mobile plans)* | Brief's `Existing module impact` table vs plan's Screen & Route Impact Map / `## Existing module impact` | Stop. Route back to `plan-ui` (web) or `plan-mobile-ui` (mobile) if a brief touchpoint marked `changes in module` is missing from the plan, marked untouched/display-only, or deferred without recorded developer sign-off. Do not execute around it. |
 | **Visual mockup approval (mockup-first plans)** | Plan's `## Design & visual approval` / Phase 0 | Do not start code phases until Phase 0 mockup approval is recorded in `## Progress log`. |
 | **Deferred points classified** | Plan's `## Deferred / open points` | Do **not** stop. Execute around them and log anything you touch under `## Deviations`. |
 | **Signed-off test scope** | Plan's "Testing strategy & Developer Sign-Off" | Ask once, record the answer in the plan, then continue. |
@@ -244,6 +244,8 @@ Run the scope once against the complete phase implementation. Report:
 
 **Frontend plans:** the plan's signed-off scope includes the commands recorded in its Testing strategy (for example `npm run build`, scoped ESLint on changed paths, `npm run test:run` when configured) — run those here. The plan's **UI / browser verification matrix** is for live browser verification with `verify-frontend` after implementation; do not claim live UI scenarios passed from static/unit tests, and note them as pending `verify-frontend` in the report. Still run any unit/model/service tests named by the plan's `Test case matrix`.
 
+**Mobile plans:** the plan's signed-off scope includes the commands recorded in its Testing strategy (for example `npx tsc --noEmit`, `npm run lint`, `npm test` when configured) — run those here. The plan's **Android verification matrix** is for live Android verification with `verify-mobile` after implementation; do not claim live Android/device scenarios (permissions, offline, back button, logcat) passed from static/unit tests, and note them as pending `verify-mobile` in the report. Still run any unit/model/service tests named by the plan's `Test case matrix`.
+
 ### Stage 5 — Test Integrity Rules (No Cheating)
 
 A test that passes because it was weakened hides a real defect. Never perform any of these actions:
@@ -378,4 +380,4 @@ If you cannot fill every section from evidence, the phase is not done. Do not re
 
 End every run with the mandatory report above, then stop. Do not begin the next phase. The developer reviews the staged diff and decides when to continue — typically in a fresh session.
 
-When a **backend** plan with frontend/UI impact finishes its final phase and has passed `verify-backend`, remind the developer to run the `frontend-handoff` skill in the backend repo to compile `docs/handoffs/<area>-frontend.md` (manual paste into the frontend repo) before running the frontend track (`understand-frontend` small grill → `plan-ui` mock HTML + UI plan → `implement` → `verify-frontend`).
+When a **backend** plan with frontend/UI impact finishes its final phase and has passed `verify-backend`, remind the developer to run the `frontend-handoff` skill in the backend repo to compile `docs/handoffs/<area>-frontend.md` (manual paste into the frontend repo) before running the frontend track: web `understand-frontend` small grill → `plan-ui` mock HTML + UI plan → `implement` → `verify-frontend`, or mobile `understand-mobile` small grill → `plan-mobile-ui` phone-frame mockup + mobile UI plan → `implement` → `verify-mobile`.
