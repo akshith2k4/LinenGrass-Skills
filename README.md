@@ -127,6 +127,10 @@ graph LR
 For the Android React Native app the same handoff feeds the mobile track instead: `understand-mobile` (Mode A small grill) → `plan-mobile-ui` (phone-frame mockup + mobile UI plan) → `implement` → `verify-mobile`.
 
 > **Interactive walkthrough:** open [`guide/mobile-track.html`](guide/mobile-track.html) for a stage-by-stage tour of the Android/React Native track using one concrete feature.
+>
+> **Valyx onboarding walkthrough:** open [`guide/valyx-call-first-flow.html`](guide/valyx-call-first-flow.html) for a visual, six-step tour of call-first collections in Valyx using the -3 Linen Delivery Count Dispute sample case.
+>
+> **T3 Code walkthrough:** open [`guide/t3-code-explainer.html`](guide/t3-code-explainer.html) for a technical architecture and remote-workflow explainer of T3 Code.
 
 ### Frontend Track (FLASH web first — standalone / frontend-only tasks)
 

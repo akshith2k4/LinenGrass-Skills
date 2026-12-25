@@ -1,0 +1,2071 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T3 Code — Technical Architecture &amp; Remote Workflow Explainer</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --muted: #64748b;
+    --line: #cbd5e1;
+    --line-soft: #e2e8f0;
+
+    /* Domain colors */
+    --blue-ink: #1e40af;
+    --blue-bg: #eff6ff;
+    --blue-bd: #93c5fd;
+    --blue-bar: #2563eb;
+
+    --purple-ink: #5b21b6;
+    --purple-bg: #f5f3ff;
+    --purple-bd: #c4b5fd;
+    --purple-bar: #7c3aed;
+
+    --green-ink: #065f46;
+    --green-bg: #ecfdf5;
+    --green-bd: #6ee7b7;
+    --green-bar: #059669;
+
+    --orange-ink: #9a3412;
+    --orange-bg: #fff7ed;
+    --orange-bd: #fdba74;
+    --orange-bar: #ea580c;
+
+    --gray-ink: #1f2937;
+    --gray-bg: #f3f4f6;
+    --gray-bd: #cbd5e1;
+    --gray-bar: #4b5563;
+
+    --danger-ink: #991b1b;
+    --danger-bg: #fef2f2;
+    --danger-bd: #fca5a5;
+
+    --warn-ink: #92400e;
+    --warn-bg: #fffbeb;
+    --warn-bd: #fcd34d;
+
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --maxw: 1180px;
+    --r-card: 12px;
+    --r-ctl: 8px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, pre, .mono { font-family: var(--mono); }
+  code {
+    font-size: 0.88em;
+    background: var(--surface-2);
+    border: 1px solid var(--line-soft);
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+  a { color: var(--blue-ink); }
+  a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--blue-bar);
+    outline-offset: 2px;
+  }
+
+  .skip {
+    position: absolute; left: -9999px; top: 8px; z-index: 200;
+    background: var(--ink); color: #fff; padding: 8px 14px; border-radius: var(--r-ctl);
+    text-decoration: none; font-weight: 600;
+  }
+  .skip:focus { left: 10px; }
+
+  /* Top navigation */
+  .topbar {
+    position: sticky; top: 0; z-index: 80;
+    background: rgba(248, 250, 252, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .topbar-inner {
+    max-width: var(--maxw); margin: 0 auto; padding: 10px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 15px; text-decoration: none; color: var(--ink);
+    white-space: nowrap;
+  }
+  .brand-mark {
+    display: inline-grid; place-items: center; width: 28px; height: 28px;
+    border-radius: 7px; background: var(--ink); color: #fff;
+    font: 700 12px/1 var(--mono);
+  }
+  .nav-scroll {
+    display: flex; align-items: center; gap: 6px; overflow-x: auto; max-width: 100%;
+    padding-bottom: 2px;
+  }
+  .nav-scroll a {
+    font-size: 12.5px; font-weight: 600; color: var(--ink-2);
+    text-decoration: none; padding: 5px 9px; border-radius: 6px; white-space: nowrap;
+  }
+  .nav-scroll a:hover { background: var(--surface-2); color: var(--ink); }
+
+  /* Layout */
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 20px; }
+  section.sec { padding: 54px 0; border-top: 1px solid var(--line-soft); }
+  section.sec:first-of-type { border-top: 0; padding-top: 34px; }
+  .sec-num {
+    display: inline-block; font: 700 11px/1 var(--mono); letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+  }
+  h1 { font-size: clamp(1.9rem, 3.6vw, 2.75rem); line-height: 1.12; letter-spacing: -0.025em; margin: 0 0 12px; }
+  h2 { font-size: clamp(1.4rem, 2.5vw, 1.9rem); line-height: 1.18; letter-spacing: -0.02em; margin: 0 0 10px; }
+  h3 { font-size: 1.08rem; line-height: 1.3; margin: 0 0 8px; }
+  .lead { font-size: 1.03rem; color: var(--ink-2); max-width: 76ch; margin: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+
+  /* Domain badges & color legend */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    margin: 18px 0 0; padding: 10px 14px;
+    background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--r-card);
+    font-size: 12.5px;
+  }
+  .legend-title { font: 700 11px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-right: 4px; }
+  .d-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font: 600 11.5px/1.2 var(--mono); padding: 4px 8px; border-radius: 6px; border: 1px solid;
+    white-space: nowrap;
+  }
+  .d-dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .dom-blue { color: var(--blue-ink); background: var(--blue-bg); border-color: var(--blue-bd); }
+  .dom-blue .d-dot { background: var(--blue-bar); }
+  .dom-purple { color: var(--purple-ink); background: var(--purple-bg); border-color: var(--purple-bd); }
+  .dom-purple .d-dot { background: var(--purple-bar); }
+  .dom-green { color: var(--green-ink); background: var(--green-bg); border-color: var(--green-bd); }
+  .dom-green .d-dot { background: var(--green-bar); }
+  .dom-orange { color: var(--orange-ink); background: var(--orange-bg); border-color: var(--orange-bd); }
+  .dom-orange .d-dot { background: var(--orange-bar); }
+  .dom-gray { color: var(--gray-ink); background: var(--gray-bg); border-color: var(--gray-bd); }
+  .dom-gray .d-dot { background: var(--gray-bar); }
+
+  /* Cards and grids */
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--r-card); padding: 20px;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 880px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .callout {
+    border-left: 4px solid var(--blue-bar);
+    background: var(--surface); border-top: 1px solid var(--line-soft);
+    border-right: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft);
+    border-radius: 0 var(--r-card) var(--r-card) 0;
+    padding: 16px 18px; margin-top: 18px;
+  }
+  .callout-warn { border-left-color: var(--orange-bar); background: var(--warn-bg); border-color: var(--warn-bd); }
+  .callout-danger { border-left-color: var(--danger-ink); background: var(--danger-bg); border-color: var(--danger-bd); }
+  .callout-green { border-left-color: var(--green-bar); background: var(--green-bg); border-color: var(--green-bd); }
+  .callout-purple { border-left-color: var(--purple-bar); background: var(--purple-bg); border-color: var(--purple-bd); }
+
+  /* Buttons and pills */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 13px; border-radius: var(--r-ctl);
+    border: 1px solid var(--line); background: var(--surface);
+    color: var(--ink); font: 600 13px/1.2 var(--sans); cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+  .btn:hover { background: var(--surface-2); border-color: var(--muted); }
+  .btn[aria-pressed="true"], .btn[aria-selected="true"], .btn.active {
+    background: var(--ink); color: #fff; border-color: var(--ink);
+  }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--blue-bar); color: #fff; border-color: var(--blue-bar); }
+  .btn-primary:hover { background: var(--blue-ink); border-color: var(--blue-ink); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+  /* Takeaway strip */
+  .takeaways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+  .tk { padding: 14px 16px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface); }
+  .tk b { display: block; margin-top: 6px; font-size: 15px; }
+  .tk span { display: block; font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+  @media (max-width: 760px) { .takeaways { grid-template-columns: 1fr; } }
+
+  /* Main architecture diagram */
+  .arch-box { margin-top: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 20px; }
+  .arch-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .plane-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; }
+  .plane-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 6px;
+    font: 600 12px/1.2 var(--mono); border: 1px solid;
+  }
+  .plane-ctrl { background: var(--purple-bg); color: var(--purple-ink); border-color: var(--purple-bd); }
+  .plane-agent { background: var(--orange-bg); color: var(--orange-ink); border-color: var(--orange-bd); }
+
+  .arch-flow-scroll { overflow-x: auto; padding-bottom: 8px; }
+  .arch-planes { min-width: 980px; display: grid; gap: 10px; }
+  .plane-band {
+    border: 1.5px dashed; border-radius: 10px; padding: 10px 12px;
+    transition: opacity 0.16s ease;
+  }
+  .plane-band.dimmed { opacity: 0.25; }
+  .plane-band-ctrl { border-color: var(--purple-bd); background: rgba(245, 243, 255, 0.45); }
+  .plane-band-agent { border-color: var(--orange-bd); background: rgba(255, 247, 237, 0.45); }
+  .plane-band-hdr {
+    font: 700 11px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.05em;
+    margin-bottom: 8px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+
+  .nodes-row {
+    display: flex; align-items: stretch; gap: 6px;
+  }
+  .arch-node {
+    flex: 1 1 0; text-align: left; cursor: pointer;
+    border-radius: 9px; border: 1.5px solid; padding: 9px 10px;
+    background: var(--surface); transition: transform 0.12s ease, box-shadow 0.12s ease;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+    min-width: 96px;
+  }
+  .arch-node:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
+  .arch-node.selected { box-shadow: 0 0 0 3px var(--ink); }
+  .arch-node .n-tag { font: 700 9.5px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.04em; }
+  .arch-node .n-title { font: 700 12.5px/1.25 var(--sans); color: var(--ink); }
+  .arch-node .n-sub { font: 500 11px/1.3 var(--mono); color: var(--ink-2); }
+  .arch-arrow {
+    display: flex; align-items: center; justify-content: center;
+    font: 700 15px/1 var(--mono); color: var(--muted); padding: 0 1px; user-select: none;
+  }
+  .return-strip {
+    margin-top: 8px; padding: 8px 12px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--line);
+    font: 600 12px/1.4 var(--mono); color: var(--ink-2);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+
+  .arch-detail {
+    margin-top: 14px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface-2); padding: 14px 16px;
+  }
+  .arch-detail h4 { margin: 0 0 6px; font-size: 14.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .arch-detail p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+
+  /* Analogy table */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); margin-top: 16px; }
+  table.std { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  table.std th {
+    text-align: left; padding: 11px 14px; background: var(--surface-2);
+    border-bottom: 1px solid var(--line); font: 700 11px/1.3 var(--mono);
+    text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+  }
+  table.std td { padding: 11px 14px; border-bottom: 1px solid var(--line-soft); vertical-align: top; color: var(--ink-2); }
+  table.std tr:last-child td { border-bottom: 0; }
+
+  /* Lists */
+  ul.clean { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink-2); }
+  ul.clean li strong { color: var(--ink); }
+
+  /* Snapshot grid */
+  .snap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 14px; }
+  .snap-item {
+    background: var(--surface); border: 1px solid var(--line-soft); border-radius: 9px;
+    padding: 10px 12px;
+  }
+  .snap-item .sk { font: 700 10.5px/1.2 var(--mono); text-transform: uppercase; color: var(--muted); }
+  .snap-item .sv { font: 600 12.5px/1.35 var(--mono); color: var(--ink); margin-top: 4px; word-break: break-word; }
+  .snap-item .sn { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+
+  /* Glossary */
+  .glossary-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
+  .search-input {
+    flex: 1 1 240px; min-width: 200px; padding: 9px 12px; border-radius: var(--r-ctl);
+    border: 1px solid var(--line); font: 14px var(--sans); background: var(--surface); color: var(--ink);
+  }
+  .glossary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 12px; }
+  .term-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .term-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .term-name { font-weight: 700; font-size: 14.5px; color: var(--ink); }
+  .term-plain { font-size: 13.5px; color: var(--ink-2); margin: 0; }
+  .term-tech { font-size: 12.5px; color: var(--muted); margin: 0; padding-top: 6px; border-top: 1px solid var(--line-soft); }
+  .hidden { display: none !important; }
+
+  /* Journey Simulation */
+  .sim-layout { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; margin-top: 18px; align-items: start; }
+  @media (max-width: 900px) { .sim-layout { grid-template-columns: 1fr; } }
+  .sim-steps { display: grid; gap: 6px; max-height: 520px; overflow-y: auto; padding-right: 4px; }
+  .sim-step {
+    text-align: left; width: 100%; border: 1px solid var(--line-soft); background: var(--surface);
+    border-radius: 8px; padding: 9px 11px; cursor: pointer;
+    display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center;
+    font: 13px/1.35 var(--sans); color: var(--ink-2);
+  }
+  .sim-step:hover { border-color: var(--line); background: var(--surface-2); }
+  .sim-step.current { border-color: var(--ink); background: #eef2ff; color: var(--ink); font-weight: 600; }
+  .sim-step.blocked { border-color: var(--danger-bd); background: var(--danger-bg); color: var(--danger-ink); }
+  .sim-num {
+    width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
+    font: 700 11px/1 var(--mono); background: var(--surface-2); color: var(--ink);
+  }
+  .sim-step.current .sim-num { background: var(--ink); color: #fff; }
+  .toggle-group { display: grid; gap: 10px; }
+  .toggle-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 9px 11px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--surface-2);
+    font-size: 13px;
+  }
+  .toggle-row b { font-size: 12.5px; color: var(--ink); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--surface); }
+  .seg button {
+    border: 0; background: transparent; padding: 5px 9px; font: 600 12px/1.2 var(--sans);
+    color: var(--ink-2); cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  /* Terminal lab */
+  .term-lab { display: grid; grid-template-columns: 270px 1fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 820px) { .term-lab { grid-template-columns: 1fr; } }
+  .cmd-list { display: grid; gap: 6px; align-content: start; }
+  .cmd-btn {
+    text-align: left; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface); font: 600 12px/1.3 var(--mono); color: var(--ink); cursor: pointer;
+  }
+  .cmd-btn[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .term-screen {
+    background: #0f172a; color: #e2e8f0; border-radius: var(--r-card);
+    padding: 14px; font: 12.5px/1.6 var(--mono); overflow-x: auto;
+  }
+  .term-prompt { color: #94a3b8; margin-bottom: 8px; font-size: 12px; }
+  .term-line {
+    display: block; width: 100%; text-align: left; border: 0; background: transparent;
+    color: #e2e8f0; font: inherit; padding: 4px 8px; border-radius: 5px; cursor: pointer;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .term-line:hover { background: rgba(255, 255, 255, 0.08); }
+  .term-line[aria-pressed="true"] { background: rgba(59, 130, 246, 0.28); outline: 1px solid #60a5fa; }
+  .term-explain {
+    margin-top: 10px; padding: 12px 14px; border-radius: 9px;
+    background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2);
+  }
+
+  /* Antigravity 3-box */
+  .ag-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+  @media (max-width: 820px) { .ag-3 { grid-template-columns: 1fr; } }
+  .ag-box { border: 1.5px solid var(--line); border-radius: var(--r-card); padding: 16px; background: var(--surface); }
+  .ag-box h3 { font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .matrix-row {
+    display: grid; grid-template-columns: 170px 110px 1fr; gap: 10px; align-items: center;
+    padding: 9px 12px; border-bottom: 1px solid var(--line-soft); font-size: 13.5px;
+  }
+  .matrix-row:last-child { border-bottom: 0; }
+  @media (max-width: 680px) { .matrix-row { grid-template-columns: 1fr; gap: 4px; } }
+  .badge-shared { background: var(--green-bg); color: var(--green-ink); border: 1px solid var(--green-bd); padding: 2px 7px; border-radius: 99px; font: 700 11px/1.3 var(--mono); display: inline-block; width: fit-content; }
+  .badge-part { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-bd); padding: 2px 7px; border-radius: 99px; font: 700 11px/1.3 var(--mono); display: inline-block; width: fit-content; }
+  .badge-sep { background: var(--purple-bg); color: var(--purple-ink); border: 1px solid var(--purple-bd); padding: 2px 7px; border-radius: 99px; font: 700 11px/1.3 var(--mono); display: inline-block; width: fit-content; }
+
+  /* Worktree visual tree */
+  .tree {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
+    padding: 18px; font-size: 13.5px;
+  }
+  .tree-env { border-left: 3px solid var(--green-bar); padding-left: 14px; }
+  .tree-proj { border-left: 3px solid var(--gray-bar); padding-left: 14px; margin-top: 12px; }
+  .tree-threads { display: grid; gap: 8px; margin-top: 10px; }
+  .tree-thread {
+    border: 1px solid var(--line-soft); border-radius: 8px; padding: 10px 12px;
+    background: var(--surface-2); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;
+  }
+
+  /* Phone Approval simulator */
+  .phone-mock {
+    max-width: 360px; margin: 0 auto; background: #0f172a; border-radius: 26px; padding: 10px;
+    border: 1px solid #334155;
+  }
+  .phone-screen {
+    background: var(--surface); border-radius: 18px; padding: 14px; color: var(--ink);
+  }
+  .phone-bar { display: flex; justify-content: space-between; font: 700 11px/1 var(--mono); color: var(--muted); margin-bottom: 10px; }
+  .cmd-preview {
+    background: #0f172a; color: #f8fafc; padding: 10px; border-radius: 8px;
+    font: 12px/1.45 var(--mono); margin: 8px 0; word-break: break-all;
+  }
+
+  /* Checklist */
+  .chk-list { display: grid; gap: 8px; margin-top: 14px; }
+  .chk-item {
+    display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;
+    background: var(--surface); border: 1px solid var(--line-soft); border-radius: 8px;
+    cursor: pointer;
+  }
+  .chk-item input { margin-top: 3px; width: 16px; height: 16px; flex: none; }
+  .chk-item.done { background: var(--green-bg); border-color: var(--green-bd); }
+
+  /* Troubleshooting tree */
+  .ts-trail { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; font-size: 12.5px; }
+  .ts-crumb { padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line-soft); font-family: var(--mono); }
+
+  /* Quiz */
+  .quiz-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
+    padding: 16px; margin-bottom: 12px;
+  }
+  .quiz-opts { display: grid; gap: 7px; margin-top: 10px; }
+  .quiz-opt {
+    text-align: left; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface-2); cursor: pointer; font: 13.5px/1.35 var(--sans); color: var(--ink);
+  }
+  .quiz-opt:hover { border-color: var(--ink); }
+  .quiz-opt.correct { background: var(--green-bg); border-color: var(--green-bar); color: var(--green-ink); font-weight: 600; }
+  .quiz-opt.wrong { background: var(--danger-bg); border-color: var(--danger-ink); color: var(--danger-ink); }
+  .quiz-fb { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+
+  /* FAQ details */
+  details.faq-item {
+    background: var(--surface); border: 1px solid var(--line-soft); border-radius: 9px;
+    padding: 12px 15px; margin-bottom: 8px;
+  }
+  details.faq-item summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+  details.faq-item p { margin: 8px 0 0; color: var(--ink-2); font-size: 14px; }
+
+  /* Footer */
+  footer { border-top: 1px solid var(--line); background: var(--surface); padding: 36px 0 50px; }
+  .src-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .src-links a {
+    font: 500 12.5px/1.2 var(--mono); padding: 6px 10px; border-radius: 7px;
+    border: 1px solid var(--line); background: var(--bg); text-decoration: none;
+  }
+  .src-links a:hover { border-color: var(--blue-bar); }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+
+  @media print {
+    .topbar, .no-print { display: none !important; }
+    body { background: #fff; color: #000; font-size: 12px; }
+    section.sec { padding: 18px 0; break-inside: avoid; }
+    .arch-flow-scroll { overflow: visible; }
+    .arch-planes { min-width: 0; }
+    .nodes-row { flex-wrap: wrap; }
+    .sim-steps { max-height: none; overflow: visible; }
+    details.faq-item { border: 1px solid #999; }
+    .card, .arch-box, .table-wrap { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-mark">T3</span><span>T3 Code · Technical Explainer</span></a>
+    <nav class="nav-scroll" aria-label="Page sections">
+      <a href="#architecture">Architecture</a>
+      <a href="#glossary">Vocabulary</a>
+      <a href="#journey">Prompt journey</a>
+      <a href="#routes">Routes</a>
+      <a href="#lab">Ports &amp; service</a>
+      <a href="#providers">Runtimes</a>
+      <a href="#antigravity">Antigravity</a>
+      <a href="#worktrees">Worktrees</a>
+      <a href="#permissions">Safety</a>
+      <a href="#setup">Setup</a>
+      <a href="#troubleshoot">Troubleshoot</a>
+      <a href="#quiz">Quiz &amp; FAQ</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- 1. HERO & ARCHITECTURE -->
+  <section class="sec" id="top">
+    <div class="wrap">
+      <span class="sec-num">01 · T3 Code in one picture</span>
+      <h1>T3 Code is a remote control and control plane for coding agents running on your host.</h1>
+      <p class="lead"><strong>One-sentence model:</strong> T3 Code is a control plane and remote control for coding agents: the agents, project files, provider logins, and command execution stay on the MacBook or another host, while the phone, browser, or desktop app sends instructions and displays progress.</p>
+
+      <div class="legend" aria-label="System domain color and text legend">
+        <span class="legend-title">Consistent labels &amp; colors:</span>
+        <span class="d-pill dom-blue"><span class="d-dot"></span>Client · Phone / Web / Desktop UI</span>
+        <span class="d-pill dom-purple"><span class="d-dot"></span>T3 Connect · Relay &amp; Tunnel</span>
+        <span class="d-pill dom-green"><span class="d-dot"></span>Host · MacBook &amp; T3 Server</span>
+        <span class="d-pill dom-orange"><span class="d-dot"></span>Agent Runtime · Provider Process</span>
+        <span class="d-pill dom-gray"><span class="d-dot"></span>Workspace · Files, Git &amp; Local Tools</span>
+      </div>
+
+      <div class="takeaways">
+        <div class="tk">
+          <span class="d-pill dom-green"><span class="d-dot"></span>Host runs work</span>
+          <b>MacBook executes everything</b>
+          <span>Files, Git, tests, CLIs, and provider logins stay on the host machine.</span>
+        </div>
+        <div class="tk">
+          <span class="d-pill dom-blue"><span class="d-dot"></span>Phone controls</span>
+          <b>Client is a thin control surface</b>
+          <span>Phone sends prompts, approvals, and stop signals, and renders streamed diffs.</span>
+        </div>
+        <div class="tk">
+          <span class="d-pill dom-orange"><span class="d-dot"></span>Runtime does agent work</span>
+          <b>T3 drives harnesses, not brains</b>
+          <span>Provider runtimes (<code>agy</code>, Claude Code, Codex, OpenCode) call models and run tools.</span>
+        </div>
+      </div>
+
+      <!-- Core mental model -->
+      <div class="card" style="margin-top: 20px;">
+        <h3>Core mental model (worked example: MacBook + Phone + Antigravity + T3 Connect, LAN off)</h3>
+        <div class="table-wrap" style="margin-top: 10px;">
+          <table class="std">
+            <thead>
+              <tr><th>Analogy piece</th><th>Real system component</th><th>Role in our worked example</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Remote control</td><td><span class="d-pill dom-blue"><span class="d-dot"></span>Phone T3 app (Client)</span></td><td>Sends prompts, steers threads, approves or rejects actions, views diffs. Never holds repo files.</td></tr>
+              <tr><td>Private road</td><td><span class="d-pill dom-purple"><span class="d-dot"></span>T3 Connect + Cloudflare Tunnel</span></td><td>Connects authorized phone to MacBook while LAN is off, without router port forwarding.</td></tr>
+              <tr><td>Control room</td><td><span class="d-pill dom-green"><span class="d-dot"></span>T3 server on MacBook</span></td><td>Stores threads/state, exposes local API on <code>127.0.0.1:3773</code>, starts/stops provider runtimes.</td></tr>
+              <tr><td>Worker</td><td><span class="d-pill dom-orange"><span class="d-dot"></span>Provider runtime (<code>agy</code>, Claude, Codex…)</span></td><td>Agent harness process on the MacBook with tools, shell execution, file edits, and context loop.</td></tr>
+              <tr><td>Brain</td><td><span class="d-pill dom-orange"><span class="d-dot"></span>Model (Gemini, Claude, GPT…)</span></td><td>External LLM service that generates reasoning and tool calls when called by the worker.</td></tr>
+              <tr><td>Workplace &amp; files</td><td><span class="d-pill dom-gray"><span class="d-dot"></span>Project folder / Git worktree</span></td><td>Codebase, tests, Git branches, and local dev tools on the MacBook disk.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout callout-warn">
+          <strong>Important correction to the analogy:</strong> T3 Code is <strong>not</strong> the worker and <strong>not</strong> the brain. It coordinates workers that already exist as provider agent harnesses on the host machine.
+        </div>
+      </div>
+
+      <!-- Main interactive architecture diagram -->
+      <div class="arch-box" id="architecture">
+        <div class="arch-controls">
+          <div>
+            <h3 style="margin-bottom:2px;">Main architecture diagram (click any node to inspect)</h3>
+            <span class="small muted">Two planes stay separate: control traffic (Client ↔ Host) and model traffic (Host ↔ Provider).</span>
+          </div>
+          <div class="btn-row no-print" role="group" aria-label="Traffic plane filter">
+            <button type="button" class="btn btn-sm" id="planeAll" aria-pressed="true">Show both planes</button>
+            <button type="button" class="btn btn-sm" id="planeCtrl" aria-pressed="false">1. Control plane only</button>
+            <button type="button" class="btn btn-sm" id="planeAgent" aria-pressed="false">2. Agent &amp; model plane only</button>
+          </div>
+        </div>
+
+        <div class="arch-flow-scroll">
+          <div class="arch-planes">
+            <!-- Plane 1 -->
+            <div class="plane-band plane-band-ctrl" id="bandCtrl">
+              <div class="plane-band-hdr">
+                <span>Plane 1 · Control plane (Phone ↔ T3 server): prompts, stop, approvals, thread state, diffs, streamed progress</span>
+                <span>T3 Connect active · LAN off</span>
+              </div>
+              <div class="nodes-row">
+                <button type="button" class="arch-node dom-blue selected" data-node="phone">
+                  <span class="n-tag">Client · Blue</span>
+                  <span class="n-title">Phone T3 app</span>
+                  <span class="n-sub">Sends instructions</span>
+                </button>
+                <span class="arch-arrow" aria-hidden="true">→</span>
+                <button type="button" class="arch-node dom-purple" data-node="internet">
+                  <span class="n-tag">Network · Purple</span>
+                  <span class="n-title">Internet</span>
+                  <span class="n-sub">Cellular / Wi-Fi</span>
+                </button>
+                <span class="arch-arrow" aria-hidden="true">→</span>
+                <button type="button" class="arch-node dom-purple" data-node="relay">
+                  <span class="n-tag">Relay · Purple</span>
+                  <span class="n-title">T3 Connect &amp; Relay</span>
+                  <span class="n-sub">relay.t3.codes</span>
+                </button>
+                <span class="arch-arrow" aria-hidden="true">→</span>
+                <button type="button" class="arch-node dom-purple" data-node="edge">
+                  <span class="n-tag">Tunnel · Purple</span>
+                  <span class="n-title">Cloudflare edge</span>
+                  <span class="n-sub">4 QUIC paths</span>
+                </button>
+                <span class="arch-arrow" aria-hidden="true">→</span>
+                <button type="button" class="arch-node dom-purple" data-node="cloudflared">
+                  <span class="n-tag">Host Tunnel · Purple</span>
+                  <span class="n-title">cloudflared</span>
+                  <span class="n-sub">Outbound port 7844</span>
+                </button>
+                <span class="arch-arrow" aria-hidden="true">→</span>
+                <button type="button" class="arch-node dom-green" data-node="t3server">
+                  <span class="n-tag">Host · Green</span>
+                  <span class="n-title">T3 server</span>
+                  <span class="n-sub">127.0.0.1:3773</span>
+                </button>
+              </div>
+              <div class="return-strip">
+                <span>← Return path: Provider runtime events, streamed text, tool calls, diffs, questions, approval requests → T3 server → tunnel → phone</span>
+                <span>Does not proxy HTTP/WS through T3 relay</span>
+              </div>
+            </div>
+
+            <!-- Plane 2 -->
+            <div class="plane-band plane-band-agent" id="bandAgent">
+              <div class="plane-band-hdr">
+                <span>Plane 2 · Agent &amp; model plane (MacBook Host ↔ Provider): agent reads files/runs tools locally, sends model prompts directly</span>
+                <span>Credentials &amp; repo stay on MacBook</span>
+              </div>
+              <div class="nodes-row">
+                <button type="button" class="arch-node dom-green" data-node="t3server2">
+                  <span class="n-tag">Host · Green</span>
+                  <span class="n-title">T3 server adapter</span>
+                  <span class="n-sub">Spawns / talks ACP</span>
+                </button>
+                <span class="arch-arrow" aria-hidden="true">→</span>
+                <button type="button" class="arch-node dom-orange" data-node="runtime">
+                  <span class="n-tag">Runtime · Orange</span>
+                  <span class="n-title">Provider runtime</span>
+                  <span class="n-sub">agy / Claude / Codex</span>
+                </button>
+                <span class="arch-arrow" aria-hidden="true">↔</span>
+                <button type="button" class="arch-node dom-gray" data-node="workspace">
+                  <span class="n-tag">Workspace · Gray</span>
+                  <span class="n-title">Files, shell, Git, tests</span>
+                  <span class="n-sub">Repo or worktree</span>
+                </button>
+                <span class="arch-arrow" aria-hidden="true">→</span>
+                <button type="button" class="arch-node dom-orange" data-node="model">
+                  <span class="n-tag">Model API · Orange</span>
+                  <span class="n-title">Provider model service</span>
+                  <span class="n-sub">Over internet from Mac</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="arch-detail" id="archDetail" aria-live="polite"></div>
+
+        <div class="callout callout-purple">
+          <strong>Privacy &amp; trust boundary (accurate statement):</strong>
+          Code and model-bound prompts go from the <strong>MacBook host</strong> directly to the chosen provider service. With T3 Connect, client-to-host traffic travels over a Cloudflare tunnel. T3 relay coordinates the link and <strong>does not proxy the HTTP or WebSocket sessions</strong>, per T3 documentation. Do not claim no data leaves the MacBook: the selected model provider receives whatever code context and prompts the agent sends it.
+        </div>
+      </div>
+
+      <!-- What T3 Code Is vs Is Not -->
+      <div class="grid-2" style="margin-top: 20px;">
+        <div class="card">
+          <h3>What T3 Code is</h3>
+          <ul class="clean">
+            <li>An <strong>open-source control plane</strong> for coding agents.</li>
+            <li>One interface across <strong>desktop, web, and mobile</strong> connected to one or more host environments.</li>
+            <li>A <strong>T3 server</strong> runs on the machine holding the code and provider CLIs.</li>
+            <li>Drives providers including <strong>Claude Code, Codex, Google Antigravity, OpenCode, Kiro, Pi, Muse Code, <code>fx</code>, Grok Build</strong>, and <strong>ACP agents</strong>.</li>
+            <li>Providers or models can be switched mid-thread in supported cases; one agent can delegate to another in supported workflows.</li>
+            <li><strong>Bring your own subscription or API keys:</strong> T3 Code does not resell model tokens.</li>
+            <li>Requires at least one installed and authenticated provider on the host before starting a thread.</li>
+            <li>Git is optional, though branching, worktrees, turn diffs, and PR workflows require Git and host tooling.</li>
+          </ul>
+        </div>
+
+        <div class="card" style="border-color: var(--danger-bd); background: #fffafa;">
+          <h3 style="color: var(--danger-ink);">What T3 Code is NOT (common misconceptions)</h3>
+          <ul class="clean">
+            <li><strong>Not an LLM</strong> and <strong>not, by itself, the coding-agent harness</strong>.</li>
+            <li>Does <strong>not</strong> run the agent on your phone.</li>
+            <li>Does <strong>not</strong> move your project onto T3 cloud servers for execution.</li>
+            <li>Does <strong>not</strong> normally control a provider desktop GUI by clicking or typing.</li>
+            <li>Is <strong>not</strong> a general VPN for the entire MacBook.</li>
+            <li>Does <strong>not</strong> eliminate provider accounts, subscriptions, quotas, or API keys.</li>
+            <li>Does <strong>not</strong> keep working if the host MacBook sleeps, shuts down, logs out (stopping the user service), or goes offline.</li>
+            <li><strong>Turning LAN off</strong> does not mean the phone cannot connect — it only means the local-network route is not used.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Observed Example Snapshot -->
+      <div class="card" style="margin-top: 20px;">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap;">
+          <h3>Example setup snapshot (point-in-time observation, not a permanent configuration)</h3>
+          <span class="d-pill dom-green"><span class="d-dot"></span>Snapshot · Treat PID &amp; versions as ephemeral</span>
+        </div>
+        <div class="snap-grid">
+          <div class="snap-item"><div class="sk">Host &amp; Client</div><div class="sv">Developer MacBook ↔ Phone</div><div class="sn">Host holds files &amp; logins; phone is thin remote.</div></div>
+          <div class="snap-item"><div class="sk">T3 version &amp; log path</div><div class="sv">t3@0.1.17</div><div class="sn">Log: <code>~/.t3/userdata/logs/boot-service.log</code></div></div>
+          <div class="snap-item"><div class="sk">T3 Connect &amp; LAN</div><div class="sv">T3 Connect: on · LAN: off</div><div class="sn">Phone reaches host via tunnel, not local Wi-Fi LAN.</div></div>
+          <div class="snap-item"><div class="sk">Tunnel &amp; Relay</div><div class="sv">Connected · 4 QUIC paths</div><div class="sn">Relay: <code>https://relay.t3.codes</code>. 4 connections = redundancy to Cloudflare edge, NOT 4 phones/users/agents.</div></div>
+          <div class="snap-item"><div class="sk">T3 server listener &amp; PID</div><div class="sv">127.0.0.1:3773 · PID 27202</div><div class="sn">Loopback only (MacBook itself). Phone never dials <code>127.0.0.1</code> directly; PID changes on restart.</div></div>
+          <div class="snap-item"><div class="sk">cloudflared (managed by T3)</div><div class="sv">2026.10.4 (darwin-arm64)</div><div class="sn"><code>~/.t3/tools/cloudflared/2026.10.4/darwin-arm64/cloudflared</code>. Checking local port <code>7844</code> with <code>lsof</code> printed nothing in that snapshot (does not prove tunnel down).</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. VOCABULARY -->
+  <section class="sec" id="glossary">
+    <div class="wrap">
+      <span class="sec-num">02 · Vocabulary without jargon overload</span>
+      <h2>Sixteen terms, plain English first</h2>
+      <p class="lead">Filter by component domain or search for any term. Each card translates the T3/agent vocabulary into concrete runtime boundaries.</p>
+
+      <div class="glossary-tools no-print">
+        <label class="skip" for="termSearch">Filter glossary terms</label>
+        <input class="search-input" type="search" id="termSearch" placeholder="Search terms (e.g. ACP, worktree, 127.0.0.1, tunnel, harness)..." aria-label="Search glossary terms">
+        <div class="btn-row" role="group" aria-label="Filter glossary by domain">
+          <button type="button" class="btn btn-sm active" data-gfilter="all">All (16)</button>
+          <button type="button" class="btn btn-sm" data-gfilter="blue">Client</button>
+          <button type="button" class="btn btn-sm" data-gfilter="purple">Connect / Tunnel</button>
+          <button type="button" class="btn btn-sm" data-gfilter="green">Host / T3 Server</button>
+          <button type="button" class="btn btn-sm" data-gfilter="orange">Provider / Model</button>
+          <button type="button" class="btn btn-sm" data-gfilter="gray">Project / Git</button>
+        </div>
+      </div>
+
+      <div class="glossary-grid" id="glossaryGrid"></div>
+    </div>
+  </section>
+
+  <!-- 3. FOLLOW ONE PROMPT -->
+  <section class="sec" id="journey">
+    <div class="wrap">
+      <span class="sec-num">03 · Follow one prompt</span>
+      <h2>Step-by-step journey: phone asks Antigravity to fix a failing test on the MacBook</h2>
+      <p class="lead">Step through the 15-stage lifecycle and toggle real-world host/network/permission conditions to see exactly what changes or blocks.</p>
+
+      <div class="sim-layout">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+            <div class="btn-row no-print">
+              <button type="button" class="btn btn-primary btn-sm" id="simPlay">Play</button>
+              <button type="button" class="btn btn-sm" id="simBack">Back</button>
+              <button type="button" class="btn btn-sm" id="simNext">Next</button>
+              <button type="button" class="btn btn-sm" id="simReset">Reset</button>
+            </div>
+            <span class="mono small muted" id="simCounter">Step 1 / 15</span>
+          </div>
+
+          <div class="sim-steps" id="simSteps" role="list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Scenario toggles</h3>
+          <p class="small muted" style="margin:0 0 12px;">Flip any condition to observe how the journey and final outcome change.</p>
+          <div class="toggle-group" id="simToggles">
+            <div class="toggle-row">
+              <b>MacBook state</b>
+              <div class="seg" role="group" aria-label="MacBook state">
+                <button type="button" data-tkey="awake" data-tval="awake" aria-pressed="true">Awake</button>
+                <button type="button" data-tkey="awake" data-tval="asleep" aria-pressed="false">Asleep</button>
+              </div>
+            </div>
+            <div class="toggle-row">
+              <b>Antigravity desktop app</b>
+              <div class="seg" role="group" aria-label="Antigravity desktop app">
+                <button type="button" data-tkey="desktop" data-tval="closed" aria-pressed="true">Closed</button>
+                <button type="button" data-tkey="desktop" data-tval="open" aria-pressed="false">Open</button>
+              </div>
+            </div>
+            <div class="toggle-row">
+              <b>Local network (LAN)</b>
+              <div class="seg" role="group" aria-label="Local network">
+                <button type="button" data-tkey="lan" data-tval="off" aria-pressed="true">Off (example)</button>
+                <button type="button" data-tkey="lan" data-tval="on" aria-pressed="false">On</button>
+              </div>
+            </div>
+            <div class="toggle-row">
+              <b>Permission mode</b>
+              <div class="seg" role="group" aria-label="Permission mode">
+                <button type="button" data-tkey="perm" data-tval="supervised" aria-pressed="true">Supervised</button>
+                <button type="button" data-tkey="perm" data-tval="full" aria-pressed="false">Full access</button>
+              </div>
+            </div>
+            <div class="toggle-row">
+              <b>Tunnel / Port 7844</b>
+              <div class="seg" role="group" aria-label="Tunnel port 7844">
+                <button type="button" data-tkey="port7844" data-tval="connected" aria-pressed="true">Connected</button>
+                <button type="button" data-tkey="port7844" data-tval="blocked" aria-pressed="false">7844 blocked</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout" id="simOutcome" style="margin-top: 14px;" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CONNECTION ROUTES -->
+  <section class="sec" id="routes">
+    <div class="wrap">
+      <span class="sec-num">04 · How the phone reaches the MacBook</span>
+      <h2>Connection routes comparison</h2>
+      <p class="lead">One host can expose multiple routes. T3 can prefer a faster working route when available and fall back to another as you move between networks.</p>
+
+      <div class="btn-row no-print" style="margin: 16px 0;" role="tablist" aria-label="Connection routes">
+        <button type="button" class="btn" role="tab" id="rtab-connect" aria-selected="true" data-route="connect">1. T3 Connect tunnel (active example)</button>
+        <button type="button" class="btn" role="tab" id="rtab-lan" aria-selected="false" data-route="lan">2. LAN</button>
+        <button type="button" class="btn" role="tab" id="rtab-tailscale" aria-selected="false" data-route="tailscale">3. Tailscale</button>
+        <button type="button" class="btn" role="tab" id="rtab-ssh" aria-selected="false" data-route="ssh">4. SSH environment</button>
+      </div>
+
+      <div class="card" id="routePanel" role="tabpanel" aria-live="polite"></div>
+
+      <div class="callout callout-green" style="margin-top: 14px;">
+        <strong>Multi-route behavior:</strong> A single MacBook host can have more than one route configured. The active route can switch automatically as you leave home (tunnel) or return to local Wi-Fi (LAN). In our worked example, <strong>do not claim LAN is active</strong> because Local network is explicitly <code>off</code>.
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. PORTS & PROCESSES LAB + BACKGROUND SERVICE -->
+  <section class="sec" id="lab">
+    <div class="wrap">
+      <span class="sec-num">05 · Ports, processes &amp; background service</span>
+      <h2>Interactive terminal-output lab: <code>127.0.0.1:3773</code> vs outbound <code>7844</code></h2>
+      <p class="lead">Pick a diagnostic command on the left, then click any line of redacted sample output to understand what it proves—and what it does not prove.</p>
+
+      <div class="term-lab">
+        <div class="cmd-list no-print" role="tablist" aria-label="Diagnostic commands" id="cmdList"></div>
+        <div>
+          <div class="term-screen" role="tabpanel" id="termScreen"></div>
+          <div class="term-explain" id="termExplain" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 18px;">
+        <div class="card">
+          <h3>Key port &amp; diagnostic truths</h3>
+          <ul class="clean">
+            <li><strong><code>127.0.0.1:3773</code> is loopback only:</strong> configurable local listener on the MacBook, never directly reachable from the internet or phone.</li>
+            <li><strong>Port <code>7844</code> is outbound:</strong> <code>cloudflared</code> dials Cloudflare edge over TCP/UDP 7844. You do <strong>not</strong> forward inbound port 7844 on your router.</li>
+            <li><strong>Empty <code>lsof -nP -i :7844</code> is not proof the tunnel is down:</strong> QUIC/UDP socket state or timing can leave <code>lsof</code> blank. Trust <code>t3 connect status</code> first.</li>
+            <li><strong>VPN/firewall asymmetry:</strong> a corporate VPN or firewall can allow HTTPS (443) web browsing while blocking outbound TCP/UDP 7844, breaking T3 Connect.</li>
+            <li><strong>Tunnel up, 3773 dead:</strong> local T3 server may be stopped, starting, crashed, on a different port, or misbound.</li>
+            <li><strong>Redaction rule:</strong> never paste pairing URLs, codes, or tokens into screenshots or team chat.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Background service &amp; availability simulator</h3>
+          <p class="small muted" style="margin:0 0 10px;">Commands: <code>t3 up</code> (remote setup), <code>t3 service install</code>, <code>t3 service status</code>, <code>t3 service restart</code>. On macOS, it starts at login and stops at logout. Closing the desktop app's last window can stop its local server—use the background service for unattended phone access. Signing out of T3 Connect does not uninstall the service.</p>
+          <div class="btn-row no-print" role="group" aria-label="Availability states" id="availBtns">
+            <button type="button" class="btn btn-sm active" data-av="healthy">Awake + service + tunnel</button>
+            <button type="button" class="btn btn-sm" data-av="asleep">Mac asleep</button>
+            <button type="button" class="btn btn-sm" data-av="stopped">Service stopped</button>
+            <button type="button" class="btn btn-sm" data-av="fw">7844 blocked</button>
+            <button type="button" class="btn btn-sm" data-av="signedout">Provider signed out</button>
+          </div>
+          <div class="callout" id="availOut" style="margin-top: 12px;" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. PROVIDER RUNTIMES -->
+  <section class="sec" id="providers">
+    <div class="wrap">
+      <span class="sec-num">06 · Provider runtime principle</span>
+      <h2>T3 drives agent runtimes, not desktop windows</h2>
+      <p class="lead">T3 Server → Provider Adapter → CLI, SDK, app server, local server, or ACP agent process → Model service &amp; local tools. It does not normally automate mouse clicks or type into a desktop GUI.</p>
+
+      <div class="btn-row no-print" style="margin: 18px 0 12px;" role="tablist" aria-label="Providers" id="provTabs">
+        <button type="button" class="btn" role="tab" aria-selected="true" data-prov="antigravity">Antigravity (ACP)</button>
+        <button type="button" class="btn" role="tab" aria-selected="false" data-prov="claude">Claude Code</button>
+        <button type="button" class="btn" role="tab" aria-selected="false" data-prov="codex">Codex</button>
+        <button type="button" class="btn" role="tab" aria-selected="false" data-prov="opencode">OpenCode</button>
+        <button type="button" class="btn" role="tab" aria-selected="false" data-prov="acp">ACP Registry agents</button>
+        <button type="button" class="btn" role="tab" aria-selected="false" data-prov="others">Kiro, Pi, Muse Code, fx, Grok Build</button>
+      </div>
+
+      <div class="card" id="provDetail" role="tabpanel" aria-live="polite"></div>
+
+      <div class="table-wrap">
+        <table class="std">
+          <thead>
+            <tr><th>Provider</th><th>Host integration mechanism</th><th>Auth &amp; install notes (provider-dependent)</th><th>Desktop GUI required?</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Antigravity</strong></td><td>Google official Antigravity ACP agent (<code>agy</code>)</td><td>T3-managed CLI + separate T3 sign-in (Google, Gemini Enterprise, API key, Vertex/Agent Platform). ≥1.25 GiB for managed runtime; 1.5.1+ (1.5.22+ rec. in snapshot).</td><td>No</td></tr>
+            <tr><td><strong>Claude Code</strong></td><td>Host Claude Code CLI/SDK runtime</td><td>T3 setup can install if missing &amp; start login; uses host skills &amp; plugins.</td><td>No</td></tr>
+            <tr><td><strong>Codex</strong></td><td>OpenAI Codex CLI (or ChatGPT account runtime option)</td><td>T3 setup can install Codex CLI; uses CLI sign-in or ChatGPT runtime connection.</td><td>No</td></tr>
+            <tr><td><strong>OpenCode</strong></td><td>Managed local OpenCode server (or external URL)</td><td>Must be installed &amp; authenticated on server machine by user first.</td><td>No</td></tr>
+            <tr><td><strong>ACP Registry</strong></td><td>ACP command / registry binary downloaded to host</td><td>Own credential store; review third-party source &amp; license first.</td><td>No</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. ANTIGRAVITY DEEP DIVE -->
+  <section class="sec" id="antigravity">
+    <div class="wrap">
+      <span class="sec-num">07 · Antigravity deep dive</span>
+      <h2>Three separate Antigravity surfaces — and what is actually shared</h2>
+      <p class="lead">Having Antigravity on your MacBook creates three independent runtime surfaces. Files on disk can be shared; chat histories and T3 sign-in are separate.</p>
+
+      <div class="ag-3">
+        <div class="ag-box">
+          <h3>1. Antigravity Desktop / IDE <span class="d-pill dom-gray">GUI</span></h3>
+          <ul class="clean">
+            <li>Desktop GUI window</li>
+            <li>Desktop chat history</li>
+            <li>Desktop sign-in state</li>
+          </ul>
+        </div>
+        <div class="ag-box">
+          <h3>2. <code>agy</code> in Terminal <span class="d-pill dom-gray">CLI</span></h3>
+          <ul class="clean">
+            <li>Interactive terminal CLI surface</li>
+            <li>Terminal session history</li>
+            <li>Terminal CLI sign-in state</li>
+          </ul>
+        </div>
+        <div class="ag-box" style="border-color: var(--orange-bd); background: #fffbf7;">
+          <h3>3. Antigravity inside T3 <span class="d-pill dom-orange">ACP Runtime</span></h3>
+          <ul class="clean">
+            <li>T3 thread UI (phone, web, desktop)</li>
+            <li>Background ACP agent process on MacBook</li>
+            <li>T3-managed CLI or managed runtime</li>
+            <li><strong>Sign-in separate</strong> from terminal or IDE</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Shared vs separate interactive matrix -->
+      <div class="card" style="margin-top: 18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+          <h3 style="margin:0;">Shared vs. separate matrix</h3>
+          <div class="btn-row no-print" role="group" aria-label="Filter shared or separate items">
+            <button type="button" class="btn btn-sm active" data-agf="all">Show all</button>
+            <button type="button" class="btn btn-sm" data-agf="shared">Shared / Partly shared</button>
+            <button type="button" class="btn btn-sm" data-agf="separate">Separate</button>
+          </div>
+        </div>
+        <div id="agMatrix"></div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 18px;">
+        <div class="card">
+          <h3>Will desktop Antigravity chats appear in T3?</h3>
+          <p style="margin:0 0 10px;"><strong>No, not automatically. Treat the histories as separate.</strong></p>
+          <ul class="clean">
+            <li>T3 Antigravity sign-in and runtime are separate from terminal or IDE.</li>
+            <li>T3's Welcome import scans directories for <strong>Claude Code, Codex, and Pi</strong> (best-effort recent sessions) — <strong>Antigravity is not listed</strong> in that import scan.</li>
+            <li>For ACP agents supporting native session listing, T3 may show a <em>List sessions</em> button under the provider card for a selected project. Check if available, but do not expect desktop Antigravity chats to sync there.</li>
+            <li>T3 Antigravity threads likewise stay inside T3 rather than appearing as desktop app chats.</li>
+          </ul>
+          <h3 style="margin-top: 16px;">Practical handoff workaround</h3>
+          <ol class="clean" style="padding-left:20px;">
+            <li>In desktop chat, ask for a compact handoff: goal, decisions, files changed, current state, failing tests, next step.</li>
+            <li>Start a new T3 Antigravity thread in the same project (prefer a Git worktree if desktop stays active).</li>
+            <li>Paste the handoff summary — both surfaces can read the same repo files on disk.</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h3>Disable, sign out, or remove runtime</h3>
+          <p class="small muted" style="margin:0 0 10px;">Click an action to see what changes vs. what is preserved:</p>
+          <div class="btn-row no-print" id="agLifeBtns">
+            <button type="button" class="btn btn-sm active" data-agl="disable">Disable Antigravity in T3</button>
+            <button type="button" class="btn btn-sm" data-agl="signout">Sign out</button>
+            <button type="button" class="btn btn-sm" data-agl="remove">Remove downloaded runtime</button>
+          </div>
+          <div class="callout" id="agLifeOut" style="margin-top:12px;" aria-live="polite"></div>
+
+          <div class="callout callout-warn" style="margin-top:14px;">
+            <strong>Simultaneous edit warning &amp; workspace directories:</strong>
+            If desktop Antigravity and a T3 thread edit the same checkout simultaneously, they can overwrite or conflict with each other. <strong>Shared files do not mean shared conversation context</strong> — use separate Git worktrees for parallel agents. Note that Antigravity may create empty <code>.gemini/skills</code> and <code>.agents/skills</code> directories in a workspace on start.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. PROJECTS, THREADS & WORKTREES -->
+  <section class="sec" id="worktrees">
+    <div class="wrap">
+      <span class="sec-num">08 · Projects, threads, and worktrees</span>
+      <h2>How work is isolated on the MacBook</h2>
+      <p class="lead">T3 separates the machine, the folder, the conversation, and the Git checkout so multiple agents can work in parallel without trampling each other's files.</p>
+
+      <div class="grid-2" style="margin-top: 16px;">
+        <div class="tree">
+          <div class="tree-env">
+            <span class="d-pill dom-green"><span class="d-dot"></span>Environment: MacBook</span>
+            <div class="tree-proj">
+              <span class="d-pill dom-gray"><span class="d-dot"></span>Project: payment-service repository</span>
+              <div class="tree-threads">
+                <div class="tree-thread">
+                  <div><strong>Thread A:</strong> fix failing checkout test</div>
+                  <div><span class="d-pill dom-orange">Antigravity</span> <span class="d-pill dom-gray">worktree branch A</span></div>
+                </div>
+                <div class="tree-thread">
+                  <div><strong>Thread B:</strong> review API design</div>
+                  <div><span class="d-pill dom-orange">Claude Code</span> <span class="d-pill dom-gray">main checkout</span></div>
+                </div>
+                <div class="tree-thread">
+                  <div><strong>Thread C:</strong> update docs</div>
+                  <div><span class="d-pill dom-orange">Codex</span> <span class="d-pill dom-gray">worktree branch C</span></div>
+                </div>
+              </div>
+            </div>
+            <p class="small muted" style="margin: 12px 0 0;">Edge case: <strong>scratch threads</strong> can also exist without a project folder when doing ad-hoc host tasks.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>What each layer answers</h3>
+          <ul class="clean">
+            <li><strong>Environment:</strong> which machine? (<code>MacBook</code> vs Linux/SSH host)</li>
+            <li><strong>Project:</strong> which folder or repository on that host?</li>
+            <li><strong>Thread:</strong> which task conversation and history?</li>
+            <li><strong>Worktree:</strong> which isolated Git checkout and branch?</li>
+            <li><strong>Provider &amp; model:</strong> which agent runtime (worker) and LLM (brain)?</li>
+            <li><strong>Permission mode:</strong> when must the agent pause and ask?</li>
+          </ul>
+          <div class="callout callout-warn">
+            <strong>Rule for parallel work:</strong> Running two threads against the same checkout risks race conditions on edits, index locks, and test runs. Assign a separate Git worktree per concurrent coding thread.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. PERMISSIONS & SAFETY -->
+  <section class="sec" id="permissions">
+    <div class="wrap">
+      <span class="sec-num">09 · Permissions and safety</span>
+      <h2>Phone approvals grant real execution on the MacBook</h2>
+      <p class="lead">Permission modes control how autonomous the host agent runtime can be. Approving a command from your phone executes it directly on your MacBook under your user privileges.</p>
+
+      <div class="grid-2" style="margin-top: 16px;">
+        <div class="card">
+          <h3>Permission modes</h3>
+          <ul class="clean">
+            <li><strong>Supervised:</strong> pauses and asks before protected actions (shell commands, outside-workspace writes, etc.). <em>Recommended for demos and sensitive repos.</em></li>
+            <li><strong>Auto-accept edits:</strong> file edits inside allowed folders may proceed; other actions still ask.</li>
+            <li><strong>Auto:</strong> provider auto-review behavior where supported by that runtime.</li>
+            <li><strong>Full access:</strong> minimal or no prompts. Highest convenience and highest blast radius.</li>
+          </ul>
+
+          <h3 style="margin-top: 16px;">Device &amp; pairing security</h3>
+          <ul class="clean">
+            <li>By default, devices signed in to the same T3 Connect account can connect to linked hosts.</li>
+            <li>Enable <strong>optional device approval</strong> to require a short code for new devices, and <strong>revoke lost or untrusted devices</strong> promptly.</li>
+            <li>Treat pairing links and codes like passwords; never post them in chat or screenshots.</li>
+            <li>Provider credentials stay on the host — never paste API keys into random clients.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <h3 style="margin:0;">Interactive approval simulator</h3>
+            <div class="seg no-print" role="group" aria-label="Approval mode demo">
+              <button type="button" id="permSup" aria-pressed="true">Supervised</button>
+              <button type="button" id="permFull" aria-pressed="false">Full access</button>
+            </div>
+          </div>
+
+          <div class="phone-mock">
+            <div class="phone-screen" id="phoneScreen">
+              <div class="phone-bar"><span>T3 · PHONE CLIENT (BLUE)</span><span>HOST: MACBOOK</span></div>
+              <div id="phoneBody"></div>
+            </div>
+          </div>
+          <div class="callout" id="permFeedback" style="margin-top:12px;" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. SETUP CHECKLIST -->
+  <section class="sec" id="setup">
+    <div class="wrap">
+      <span class="sec-num">10 · Setup checklist</span>
+      <h2>Twelve steps: host first, provider second, phone third</h2>
+      <p class="lead">Track progress interactively as you verify a fresh setup. Nothing sensitive is saved or transmitted.</p>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:14px;">
+        <span class="mono small" id="chkProgress">0 / 12 completed</span>
+        <button type="button" class="btn btn-sm no-print" id="chkReset">Clear checklist</button>
+      </div>
+      <div class="chk-list" id="chkList"></div>
+    </div>
+  </section>
+
+  <!-- 11. TROUBLESHOOTING -->
+  <section class="sec" id="troubleshoot">
+    <div class="wrap">
+      <span class="sec-num">11 · Troubleshooting decision tree</span>
+      <h2>Diagnose: "Phone cannot reach MacBook" (or Antigravity fails)</h2>
+      <p class="lead">Walk the checks in order from physical host power up to provider state.</p>
+
+      <div class="card" style="margin-top: 16px;">
+        <div class="ts-trail" id="tsTrail"></div>
+        <div id="tsStage" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12. QUIZ, FAQ & ACCEPTANCE -->
+  <section class="sec" id="quiz">
+    <div class="wrap">
+      <span class="sec-num">12 · Checks for understanding &amp; FAQ</span>
+      <h2>Misconception quiz (8 checks)</h2>
+      <p class="lead">Verify your mental model before explaining or rolling out T3 Code to the team.</p>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin: 14px 0;">
+        <span class="mono small" id="quizScore">Score: 0 / 8 answered</span>
+        <button type="button" class="btn btn-sm no-print" id="quizReset">Reset quiz</button>
+      </div>
+      <div id="quizContainer"></div>
+
+      <h2 id="faq" style="margin-top: 42px;">Frequently asked questions</h2>
+      <div id="faqContainer" style="margin-top: 14px;"></div>
+
+      <div class="card" style="margin-top: 28px;">
+        <h3>Senior engineering readiness checklist (after reading)</h3>
+        <ul class="clean">
+          <li>Distinguish <strong>model</strong>, <strong>provider</strong>, <strong>harness/runtime</strong>, <strong>T3 server</strong>, <strong>host</strong>, and <strong>client</strong>.</li>
+          <li>Explain why the MacBook must stay awake, logged in, powered, and online.</li>
+          <li>Trace how a phone prompt reaches the MacBook when LAN is off.</li>
+          <li>Define <code>cloudflared</code>, relay, <code>QUIC</code>, <code>127.0.0.1:3773</code>, and outbound port <code>7844</code>.</li>
+          <li>Explain why T3 does not need the Antigravity desktop window open, and why desktop chats do not automatically appear in T3.</li>
+          <li>Contrast what is shared vs. separate between desktop Antigravity and T3 Antigravity.</li>
+          <li>Explain how environments, projects, threads, worktrees, and permission modes fit together, and the host-execution risk of phone approval + Full access.</li>
+          <li>Name the first diagnostic checks when a phone cannot reach the host.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer id="sources">
+  <div class="wrap">
+    <h3 style="margin-bottom:6px;">Official T3 Code documentation sources</h3>
+    <p class="small muted" style="margin:0;">Version numbers (<code>t3@0.1.17</code>, <code>cloudflared 2026.10.4</code>, Antigravity <code>1.5.1+ / 1.5.22+</code>), process IDs (<code>27202</code>), and UI labels in the worked example reflect an observed point-in-time snapshot and can change across releases. Provider behavior varies by provider.</p>
+    <div class="src-links">
+      <a href="https://t3.codes/docs" target="_blank" rel="noopener noreferrer">t3.codes/docs</a>
+      <a href="https://t3.codes/docs/install" target="_blank" rel="noopener noreferrer">install</a>
+      <a href="https://t3.codes/docs/remote-access" target="_blank" rel="noopener noreferrer">remote-access</a>
+      <a href="https://t3.codes/docs/background-service" target="_blank" rel="noopener noreferrer">background-service</a>
+      <a href="https://t3.codes/docs/t3-connect-troubleshooting" target="_blank" rel="noopener noreferrer">t3-connect-troubleshooting</a>
+      <a href="https://t3.codes/docs/providers-antigravity" target="_blank" rel="noopener noreferrer">providers-antigravity</a>
+      <a href="https://t3.codes/docs/providers-acp" target="_blank" rel="noopener noreferrer">providers-acp</a>
+      <a href="https://t3.codes/docs/welcome-page" target="_blank" rel="noopener noreferrer">welcome-page</a>
+      <a href="https://t3.codes/docs/faq" target="_blank" rel="noopener noreferrer">faq</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 1. Architecture diagram node inspector & plane toggle ---------- */
+  var archNodes = {
+    phone: {
+      title: 'Phone T3 app (Client)',
+      badge: '<span class="d-pill dom-blue">Client · Blue</span>',
+      text: 'The remote control. Sends prompts, steering instructions, stop commands, and approval decisions; displays streamed output, tool activity, and diffs. Never holds repo files or runs coding agents.'
+    },
+    internet: {
+      title: 'Public Internet (Phone network)',
+      badge: '<span class="d-pill dom-purple">Network · Purple</span>',
+      text: 'Cellular or external Wi-Fi path. In our worked example, Local network (LAN) is off, so the phone reaches the MacBook over the internet via T3 Connect.'
+    },
+    relay: {
+      title: 'T3 Connect account & Relay (https://relay.t3.codes)',
+      badge: '<span class="d-pill dom-purple">Relay · Purple</span>',
+      text: 'Coordinates host discovery and authorized linking between the phone and MacBook under the same T3 account. Per T3 docs, the relay coordinates the link and does not proxy the HTTP or WebSocket sessions.'
+    },
+    edge: {
+      title: 'Cloudflare Tunnel Endpoint (4 QUIC connections in snapshot)',
+      badge: '<span class="d-pill dom-purple">Tunnel · Purple</span>',
+      text: 'Cloudflare edge termination. The four observed QUIC connections provide redundant paths from cloudflared to Cloudflare edge infrastructure — they do not mean four users, four phones, or four agents.'
+    },
+    cloudflared: {
+      title: 'cloudflared on MacBook (T3-managed)',
+      badge: '<span class="d-pill dom-purple">Host Tunnel · Purple</span>',
+      text: 'Managed binary (~/.t3/tools/cloudflared/2026.10.4/darwin-arm64/cloudflared in snapshot). Initiates outbound TCP/UDP port 7844 connections to Cloudflare, accepts authorized tunnel traffic, and forwards it locally to 127.0.0.1:3773.'
+    },
+    t3server: {
+      title: 'T3 server on MacBook (127.0.0.1:3773)',
+      badge: '<span class="d-pill dom-green">Host · Green</span>',
+      text: 'Control room background process (observed PID 27202 in snapshot). Listens only on MacBook loopback 127.0.0.1:3773 (never dialed directly by the phone), stores threads/state, exposes the API, and coordinates provider runtimes.'
+    },
+    t3server2: {
+      title: 'T3 server provider adapter',
+      badge: '<span class="d-pill dom-green">Host · Green</span>',
+      text: 'Routes thread prompts, permission mode rules, and workspace paths into the chosen provider integration (ACP, CLI, SDK, or local server) without driving desktop GUI windows.'
+    },
+    runtime: {
+      title: 'Provider agent runtime (agy, Claude Code, Codex, OpenCode…)',
+      badge: '<span class="d-pill dom-orange">Agent Runtime · Orange</span>',
+      text: 'The coding-agent harness executing on the MacBook. Turns an LLM into an agent with file read/write tools, shell commands, context loop, and approval checkpoints. Closing the Antigravity desktop window does not stop this process.'
+    },
+    workspace: {
+      title: 'Project files, shell, Git, tests & local tools',
+      badge: '<span class="d-pill dom-gray">Workspace · Gray</span>',
+      text: 'The actual codebase and Git worktrees on the MacBook disk. Edits, diffs, and test executions happen directly here.'
+    },
+    model: {
+      title: 'Provider model service over internet',
+      badge: '<span class="d-pill dom-orange">Model · Orange</span>',
+      text: 'External LLM endpoints (Google/Antigravity, Anthropic, OpenAI, etc.) using your own host subscription or API keys. The MacBook runtime sends model-bound prompts and code context directly here.'
+    }
+  };
+
+  var archDetail = document.getElementById('archDetail');
+  function selectArchNode(key) {
+    var d = archNodes[key];
+    if (!d) return;
+    archDetail.innerHTML = '<h4>' + d.title + ' ' + d.badge + '</h4><p>' + d.text + '</p>';
+    document.querySelectorAll('.arch-node').forEach(function (btn) {
+      btn.classList.toggle('selected', btn.dataset.node === key);
+    });
+  }
+  document.querySelectorAll('.arch-node').forEach(function (btn) {
+    btn.addEventListener('click', function () { selectArchNode(btn.dataset.node); });
+  });
+  selectArchNode('phone');
+
+  var bandCtrl = document.getElementById('bandCtrl');
+  var bandAgent = document.getElementById('bandAgent');
+  var planeBtns = [
+    { id: 'planeAll', ctrlDim: false, agentDim: false },
+    { id: 'planeCtrl', ctrlDim: false, agentDim: true },
+    { id: 'planeAgent', ctrlDim: true, agentDim: false }
+  ];
+  planeBtns.forEach(function (cfg) {
+    document.getElementById(cfg.id).addEventListener('click', function () {
+      bandCtrl.classList.toggle('dimmed', cfg.ctrlDim);
+      bandAgent.classList.toggle('dimmed', cfg.agentDim);
+      planeBtns.forEach(function (x) {
+        document.getElementById(x.id).setAttribute('aria-pressed', x.id === cfg.id ? 'true' : 'false');
+      });
+    });
+  });
+
+  /* ---------- 2. Glossary ---------- */
+  var terms = [
+    { name: 'Model', dom: 'orange', label: 'Provider / Model', plain: 'The LLM that generates reasoning and text, such as a Gemini, Claude, or GPT model.', tech: 'The "brain" called by an agent runtime over the internet; T3 does not sell or host models.' },
+    { name: 'Provider', dom: 'orange', label: 'Provider / Model', plain: 'The product or account integration selected in T3, such as Antigravity, Claude Code, Codex, or OpenCode.', tech: 'Configured per host environment with your own subscription or API key.' },
+    { name: 'Harness / agent runtime', dom: 'orange', label: 'Agent Runtime', plain: 'Software that turns a model into a coding agent by giving it tools, file access, shell commands, context management, approvals, and an execution loop.', tech: 'The "worker" driven by T3 (e.g., agy ACP agent, Claude Code CLI, Codex CLI, OpenCode server).' },
+    { name: 'Host / environment', dom: 'green', label: 'Host', plain: 'The machine where T3 server, code, provider CLIs, logins, and tools live.', tech: 'In the worked example, this is the developer MacBook. Clients can connect to multiple environments.' },
+    { name: 'Client', dom: 'blue', label: 'Client', plain: 'Phone app, browser, or desktop app used to view and control a host.', tech: 'Sends instructions and renders streamed progress; does not execute tools or hold the repo.' },
+    { name: 'T3 server', dom: 'green', label: 'Host / T3 Server', plain: 'The background process on the host that stores T3 state, exposes the API, coordinates threads, and drives provider runtimes.', tech: 'Listens on 127.0.0.1:3773 in the snapshot; logs under ~/.t3/userdata/logs/boot-service.log.' },
+    { name: 'Project', dom: 'gray', label: 'Workspace', plain: 'A folder on the host, usually a Git repository, sometimes a multi-repo folder or plain folder.', tech: 'Provides the working directory for threads; Git enables diffs, branches, and worktrees.' },
+    { name: 'Thread', dom: 'green', label: 'Host / T3 Server', plain: 'One task conversation inside T3, with its own history, provider or model selection, permission mode, and workspace choice.', tech: 'Stored on the T3 server so desktop and phone clients view the same live thread.' },
+    { name: 'Worktree', dom: 'gray', label: 'Workspace / Git', plain: 'An isolated Git working directory and branch for a thread, so parallel agents do not edit the same checkout.', tech: 'Prevents file conflicts when multiple threads or desktop apps run concurrently on one repo.' },
+    { name: 'Permission mode', dom: 'green', label: 'Host / Safety', plain: 'How much the agent may do before asking, such as Supervised, Auto-accept edits, Auto, or Full access.', tech: 'Enforced on the host during tool execution; approvals can be answered remotely from the phone.' },
+    { name: 'ACP', dom: 'orange', label: 'Protocol', plain: 'Agent Client Protocol, a standard protocol T3 can use to talk to compatible agent runtimes.', tech: 'Used by Google Antigravity and ACP Registry agents so T3 drives them headlessly.' },
+    { name: 'Relay', dom: 'purple', label: 'Connect / Relay', plain: 'T3 Connect coordination service that helps an authorized client find and connect to a linked host.', tech: 'https://relay.t3.codes in snapshot; coordinates discovery and does not proxy HTTP/WS sessions.' },
+    { name: 'Tunnel', dom: 'purple', label: 'Connect / Tunnel', plain: 'An outbound connection from the host that lets authorized remote traffic reach a local service without router port forwarding.', tech: 'Maintained from the MacBook to Cloudflare edge so remote phone clients reach 127.0.0.1:3773 safely.' },
+    { name: 'cloudflared', dom: 'purple', label: 'Host Tunnel', plain: 'The Cloudflare Tunnel client process running on the host.', tech: 'Managed by T3 (~/.t3/tools/cloudflared/...) and dials outbound TCP/UDP port 7844.' },
+    { name: 'LAN route', dom: 'purple', label: 'Network Route', plain: 'Direct connection over the local network when enabled and reachable.', tech: 'Off in our worked example; uses QR/link/code pairing and local network rules when enabled.' },
+    { name: 'Loopback', dom: 'green', label: 'Host Network', plain: '127.0.0.1, meaning this same machine only.', tech: 'T3 server binds to 127.0.0.1:3773 on the MacBook; only local processes like cloudflared can connect to it.' }
+  ];
+
+  var glossaryGrid = document.getElementById('glossaryGrid');
+  var termSearch = document.getElementById('termSearch');
+  var activeGFilter = 'all';
+
+  function renderGlossary() {
+    var q = termSearch.value.trim().toLowerCase();
+    glossaryGrid.innerHTML = '';
+    var shown = 0;
+    terms.forEach(function (t) {
+      var domOk = activeGFilter === 'all' || t.dom === activeGFilter;
+      var textOk = !q || (t.name + ' ' + t.plain + ' ' + t.tech + ' ' + t.label).toLowerCase().indexOf(q) !== -1;
+      if (!domOk || !textOk) return;
+      shown++;
+      var el = document.createElement('article');
+      el.className = 'term-card';
+      el.innerHTML =
+        '<div class="term-head"><span class="term-name">' + t.name + '</span>' +
+        '<span class="d-pill dom-' + t.dom + '"><span class="d-dot"></span>' + t.label + '</span></div>' +
+        '<p class="term-plain">' + t.plain + '</p>' +
+        '<p class="term-tech">' + t.tech + '</p>';
+      glossaryGrid.appendChild(el);
+    });
+    if (shown === 0) {
+      glossaryGrid.innerHTML = '<div class="card small muted">No matching terms. Clear the filter or try another keyword.</div>';
+    }
+  }
+  termSearch.addEventListener('input', renderGlossary);
+  document.querySelectorAll('[data-gfilter]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activeGFilter = btn.dataset.gfilter;
+      document.querySelectorAll('[data-gfilter]').forEach(function (b) { b.classList.toggle('active', b === btn); });
+      renderGlossary();
+    });
+  });
+  renderGlossary();
+
+  /* ---------- 3. Prompt Journey Simulation ---------- */
+  var journeyBase = [
+    { n: 1, tag: 'Blue · Phone', text: 'Developer types prompt on the phone: "Fix failing checkout test".' },
+    { n: 2, tag: 'Purple · Route', text: 'Phone sends the command through the authorized route.' },
+    { n: 3, tag: 'Purple · Tunnel', text: 'Traffic reaches cloudflared on the MacBook through the tunnel.' },
+    { n: 4, tag: 'Green · Loopback', text: 'cloudflared forwards the request locally to T3 server at 127.0.0.1:3773.' },
+    { n: 5, tag: 'Green · T3 Server', text: 'T3 server resolves the MacBook environment, project, thread, permission mode, and Antigravity provider.' },
+    { n: 6, tag: 'Orange · Runtime', text: 'T3 starts or reuses the Antigravity ACP agent runtime on the MacBook.' },
+    { n: 7, tag: 'Gray · Files', text: 'The Antigravity runtime reads relevant files from the MacBook project.' },
+    { n: 8, tag: 'Orange · Model', text: 'The agent sends model requests directly from the MacBook to the provider service.' },
+    { n: 9, tag: 'Gray · Tools', text: 'The agent proposes or performs tool actions (file edits, running tests) on the MacBook.' },
+    { n: 10, tag: 'Green → Blue', text: 'If permission is required, T3 sends an approval request back to the phone.' },
+    { n: 11, tag: 'Blue · Phone', text: 'Developer approves or rejects on the phone.' },
+    { n: 12, tag: 'Purple · Tunnel', text: 'The approval decision returns through the route to the MacBook host.' },
+    { n: 13, tag: 'Orange · Runtime', text: 'The agent continues executing the tool action on the MacBook.' },
+    { n: 14, tag: 'Green → Blue', text: 'Streamed output, tool activity, and diffs return to the phone.' },
+    { n: 15, tag: 'Gray · Disk', text: 'Final code changes remain in the MacBook project or its Git worktree.' }
+  ];
+
+  var simState = { step: 1, awake: 'awake', desktop: 'closed', lan: 'off', perm: 'supervised', port7844: 'connected', timer: null };
+  var simStepsEl = document.getElementById('simSteps');
+  var simOutcome = document.getElementById('simOutcome');
+  var simCounter = document.getElementById('simCounter');
+  var simPlayBtn = document.getElementById('simPlay');
+
+  function renderJourney() {
+    var blockedAt = null;
+    if (simState.awake === 'asleep') blockedAt = 3;
+    else if (simState.lan === 'off' && simState.port7844 === 'blocked') blockedAt = 3;
+
+    simStepsEl.innerHTML = '';
+    journeyBase.forEach(function (st) {
+      var text = st.text;
+      if (st.n === 2) {
+        text = simState.lan === 'on'
+          ? 'Phone sends the command over direct LAN (if reachable & prioritized) or falls back to T3 Connect.'
+          : 'Phone sends the command through the authorized T3 Connect route (LAN is off).';
+      } else if (st.n === 3 && simState.lan === 'on') {
+        text = 'Traffic reaches T3 server via direct LAN socket (or via cloudflared tunnel if LAN fallback triggers).';
+      } else if (st.n === 6) {
+        text = simState.desktop === 'closed'
+          ? 'Antigravity desktop app is closed — T3 starts/reuses the headless ACP runtime on the MacBook anyway.'
+          : 'Antigravity desktop app is open, but T3 starts/reuses its own separate ACP runtime instance.';
+      } else if (st.n === 10 || st.n === 11 || st.n === 12) {
+        if (simState.perm === 'full') {
+          if (st.n === 10) text = 'Full access active: agent skips approval prompts for most tool runs (higher risk).';
+          if (st.n === 11) text = 'No phone confirmation required under Full access.';
+          if (st.n === 12) text = 'Execution proceeds immediately on the MacBook without waiting.';
+        }
+      }
+
+      var isBlocked = blockedAt !== null && st.n >= blockedAt;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sim-step' + (st.n === simState.step ? ' current' : '') + (isBlocked && st.n === blockedAt ? ' blocked' : '');
+      btn.innerHTML = '<span class="sim-num">' + st.n + '</span><span>' + text + '</span><span class="mono small muted">' + st.tag + '</span>';
+      btn.addEventListener('click', function () {
+        stopPlay();
+        simState.step = st.n;
+        renderJourney();
+      });
+      simStepsEl.appendChild(btn);
+    });
+
+    simCounter.textContent = 'Step ' + simState.step + ' / ' + journeyBase.length;
+    document.getElementById('simBack').disabled = simState.step <= 1;
+    document.getElementById('simNext').disabled = simState.step >= journeyBase.length;
+
+    var notes = [];
+    if (simState.awake === 'asleep') {
+      notes.push('<strong style="color:var(--danger-ink);">MacBook asleep:</strong> phone shows environment offline or paused. Agent work does NOT continue on the phone.');
+    } else if (simState.lan === 'off' && simState.port7844 === 'blocked') {
+      notes.push('<strong style="color:var(--danger-ink);">Port 7844 blocked (LAN off):</strong> cloudflared cannot maintain the tunnel even though normal HTTPS browsing works.');
+    } else {
+      notes.push('<strong style="color:var(--green-ink);">Reachable:</strong> ' + (simState.lan === 'on' ? 'LAN is on — a direct local route may be used when reachable depending on priority.' : 'LAN is off — T3 Connect Cloudflare tunnel carries traffic.'));
+    }
+
+    notes.push(simState.desktop === 'closed'
+      ? '<strong>Antigravity desktop closed:</strong> T3 thread still works because T3 drives the ACP agent runtime, not the desktop GUI.'
+      : '<strong>Antigravity desktop open:</strong> Both can touch the same repo on disk, so use a Git worktree to prevent simultaneous edits.');
+
+    notes.push(simState.perm === 'supervised'
+      ? '<strong>Supervised:</strong> Protected tool actions pause at Step 10 and ask the phone before executing on the MacBook.'
+      : '<strong>Full access:</strong> Minimal or no prompts — faster, but grants broad unattended execution on the MacBook.');
+
+    simOutcome.innerHTML = notes.map(function (n) { return '<p style="margin:0 0 6px; font-size:13.5px;">' + n + '</p>'; }).join('');
+  }
+
+  function stopPlay() {
+    if (simState.timer) {
+      clearInterval(simState.timer);
+      simState.timer = null;
+      simPlayBtn.textContent = 'Play';
+    }
+  }
+  simPlayBtn.addEventListener('click', function () {
+    if (simState.timer) { stopPlay(); return; }
+    simPlayBtn.textContent = 'Pause';
+    simState.timer = setInterval(function () {
+      if (simState.step >= journeyBase.length) {
+        stopPlay();
+      } else {
+        simState.step += 1;
+        renderJourney();
+      }
+    }, 1100);
+  });
+  document.getElementById('simBack').addEventListener('click', function () { stopPlay(); if (simState.step > 1) { simState.step--; renderJourney(); } });
+  document.getElementById('simNext').addEventListener('click', function () { stopPlay(); if (simState.step < journeyBase.length) { simState.step++; renderJourney(); } });
+  document.getElementById('simReset').addEventListener('click', function () { stopPlay(); simState.step = 1; renderJourney(); });
+
+  document.querySelectorAll('#simToggles button[data-tkey]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var k = btn.dataset.tkey, v = btn.dataset.tval;
+      simState[k] = v;
+      document.querySelectorAll('#simToggles button[data-tkey="' + k + '"]').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.dataset.tval === v ? 'true' : 'false');
+      });
+      renderJourney();
+    });
+  });
+  renderJourney();
+
+  /* ---------- 4. Connection Routes ---------- */
+  var routesData = {
+    connect: {
+      title: '1. T3 Connect tunnel (active in the worked example)',
+      badge: '<span class="d-pill dom-purple">Active Example · LAN off</span>',
+      bullets: [
+        'Host links to the developer T3 account; phone signs in to the same account.',
+        'No router port forwarding is needed: <code>cloudflared</code> dials outbound from the MacBook.',
+        'Works away from home or across networks as long as the MacBook stays awake, logged in, and online.',
+        'Our worked example has <strong>Local network: off</strong>, so this tunnel is the active route.'
+      ]
+    },
+    lan: {
+      title: '2. LAN (Direct local network)',
+      badge: '<span class="d-pill dom-blue">Local Wi-Fi · Direct</span>',
+      bullets: [
+        'Phone and MacBook are on the same local network and local network access is enabled on the host.',
+        'Pairing uses a QR code, pairing link, or pairing code.',
+        'Can be faster and more direct than going out to Cloudflare edge and back.',
+        'Plain HTTP LAN access needs care on untrusted networks. Hosted <code>app.t3.codes</code> requires an HTTPS endpoint, so plain LAN HTTP goes through direct local browser or app pairing flows.'
+      ]
+    },
+    tailscale: {
+      title: '3. Tailscale',
+      badge: '<span class="d-pill dom-purple">Private Tailnet</span>',
+      bullets: [
+        'Phone and MacBook join the same Tailscale tailnet.',
+        'T3 can use Tailscale HTTPS or a direct Tailscale route as a private-network path or fallback.',
+        'Still requires the host MacBook to be awake and running T3 server.'
+      ]
+    },
+    ssh: {
+      title: '4. SSH environment (desktop T3 to servers / VPS)',
+      badge: '<span class="d-pill dom-green">Remote Server / VPS</span>',
+      bullets: [
+        'Desktop T3 can add a Linux or Apple Silicon macOS host over SSH.',
+        'T3 downloads or reuses its runtime on that remote host and manages port forwarding automatically.',
+        'Provider CLIs must be installed and authenticated on that remote host.',
+        'Different from the phone-to-MacBook example, though useful when seniors ask about cloud dev boxes or servers.'
+      ]
+    }
+  };
+  var routePanel = document.getElementById('routePanel');
+  function showRoute(key) {
+    var r = routesData[key];
+    routePanel.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
+      '<h3 style="margin:0;">' + r.title + '</h3>' + r.badge + '</div>' +
+      '<ul class="clean">' + r.bullets.map(function (b) { return '<li>' + b + '</li>'; }).join('') + '</ul>';
+    document.querySelectorAll('[data-route]').forEach(function (b) {
+      b.setAttribute('aria-selected', b.dataset.route === key ? 'true' : 'false');
+    });
+  }
+  document.querySelectorAll('[data-route]').forEach(function (b) {
+    b.addEventListener('click', function () { showRoute(b.dataset.route); });
+  });
+  showRoute('connect');
+
+  /* ---------- 5. Ports & Processes Lab ---------- */
+  var labCmds = [
+    {
+      cmd: 't3 status',
+      lines: [
+        { txt: 'T3 Service: running (t3@0.1.17, pid 27202)', exp: 'Point-in-time snapshot: shows T3 is running on this host. PID 27202 is ephemeral and changes on restart.' },
+        { txt: 'Listener:   http://127.0.0.1:3773 (loopback only)', exp: 'T3 server binds only to loopback 127.0.0.1 on port 3773 (configurable). The phone cannot dial 127.0.0.1 directly.' },
+        { txt: 'T3 Connect: connected via https://relay.t3.codes', exp: 'Host is linked to the T3 Connect coordination relay and reachable remotely.' }
+      ]
+    },
+    {
+      cmd: 't3 connect status',
+      lines: [
+        { txt: 'T3 Connect: enabled (Local network: off)', exp: 'Confirms remote tunnel route is enabled and direct LAN routing is disabled in this setup.' },
+        { txt: 'Tunnel:     connected (QUIC, 4 edge connections)', exp: 'Primary source of truth for tunnel health. Four QUIC connections mean redundant Cloudflare edge paths — NOT 4 phones or 4 agents.' },
+        { txt: 'Pairing:    [redacted — never share pairing URLs or codes]', exp: 'Always redact pairing URLs, tokens, or codes before sharing terminal output.' }
+      ]
+    },
+    {
+      cmd: 't3 service status',
+      lines: [
+        { txt: 'User service: loaded & active (starts at macOS login)', exp: 'Background service survives closing the T3 desktop app window, unlike the app-embedded server.' },
+        { txt: 'Log path:     ~/.t3/userdata/logs/boot-service.log', exp: 'Check this log file first when startup or service health fails.' }
+      ]
+    },
+    {
+      cmd: 'lsof -nP -iTCP:3773 -sTCP:LISTEN',
+      lines: [
+        { txt: 'COMMAND   PID   USER   FD   TYPE DEVICE NODE NAME', exp: 'Header from lsof checking processes listening on TCP port 3773.' },
+        { txt: 'node    27202  <user> 21u  IPv4  ...  TCP 127.0.0.1:3773 (LISTEN)', exp: 'Confirms T3 server is listening on MacBook loopback 127.0.0.1:3773. If empty while tunnel is up, the local T3 server may be stopped, crashed, or on another port.' }
+      ]
+    },
+    {
+      cmd: 'lsof -nP -i :7844',
+      lines: [
+        { txt: '(no output printed in the observed snapshot)', exp: 'Important: lsof printing nothing for 7844 does NOT by itself prove the tunnel is down. Port 7844 is used outbound (TCP/UDP QUIC) to Cloudflare, not as a MacBook listener. Use `t3 connect status` as primary proof.' }
+      ]
+    },
+    {
+      cmd: 'pgrep -fl cloudflared',
+      lines: [
+        { txt: '27219 ~/.t3/tools/cloudflared/2026.10.4/darwin-arm64/cloudflared tunnel ...', exp: 'Shows the T3-managed cloudflared process running on the MacBook. Version 2026.10.4 and PID are snapshot values. It dials outbound port 7844 and forwards locally to 127.0.0.1:3773.' }
+      ]
+    },
+    {
+      cmd: 'which agy',
+      lines: [
+        { txt: '/usr/local/bin/agy   (or not found -> T3 uses managed runtime)', exp: 'T3 prefers a compatible agy executable on PATH if available, or falls back to its own managed runtime (which needs >=1.25 GiB free disk). Can also be pinned with Binary path.' }
+      ]
+    },
+    {
+      cmd: 'pgrep -fl agy',
+      lines: [
+        { txt: '31042 .../agy ... --acp   (only present while an ACP session is active)', exp: 'Shows the Antigravity ACP agent runtime running as a host process when a thread is active — separate from the Antigravity desktop GUI window.' }
+      ]
+    }
+  ];
+
+  var cmdList = document.getElementById('cmdList');
+  var termScreen = document.getElementById('termScreen');
+  var termExplain = document.getElementById('termExplain');
+
+  function selectCmd(idx) {
+    var item = labCmds[idx];
+    document.querySelectorAll('.cmd-btn').forEach(function (b, i) {
+      b.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+    });
+    termScreen.innerHTML = '<div class="term-prompt">$ ' + item.cmd + '</div>';
+    item.lines.forEach(function (ln, li) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'term-line';
+      b.setAttribute('aria-pressed', li === 0 ? 'true' : 'false');
+      b.textContent = ln.txt;
+      b.addEventListener('click', function () {
+        termScreen.querySelectorAll('.term-line').forEach(function (x, xi) {
+          x.setAttribute('aria-pressed', xi === li ? 'true' : 'false');
+        });
+        termExplain.innerHTML = '<strong>Selected line:</strong> ' + ln.exp;
+      });
+      termScreen.appendChild(b);
+    });
+    termExplain.innerHTML = '<strong>Selected line:</strong> ' + item.lines[0].exp;
+  }
+
+  labCmds.forEach(function (c, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cmd-btn';
+    b.setAttribute('role', 'tab');
+    b.textContent = c.cmd;
+    b.addEventListener('click', function () { selectCmd(i); });
+    cmdList.appendChild(b);
+  });
+  selectCmd(0);
+
+  /* Availability simulator */
+  var availMap = {
+    healthy: { cls: 'callout-green', html: '<strong>Phone can control threads:</strong> MacBook is awake and logged in, T3 background service answers on <code>127.0.0.1:3773</code>, and <code>cloudflared</code> maintains the tunnel.' },
+    asleep: { cls: 'callout-danger', html: '<strong>Environment unavailable or paused:</strong> The phone is only a remote control; it does not wake a sleeping MacBook in this setup and cannot run agents locally.' },
+    stopped: { cls: 'callout-danger', html: '<strong>Local server &amp; tunnel checks fail:</strong> Check <code>t3 service status</code> and <code>~/.t3/userdata/logs/boot-service.log</code>, then repair/restart with <code>t3 service install</code> or <code>t3 service restart</code>.' },
+    fw: { cls: 'callout-warn', html: '<strong>Local T3 works, remote tunnel fails:</strong> Corporate VPN or firewall allows HTTPS browsing (443) but blocks outbound TCP/UDP port <code>7844</code> needed by <code>cloudflared</code>.' },
+    signedout: { cls: 'callout-warn', html: '<strong>T3 connects, provider cannot run threads:</strong> The phone reaches the MacBook environment, but that provider fails until signed in again inside T3 provider settings on the host.' }
+  };
+  var availOut = document.getElementById('availOut');
+  function setAvail(k) {
+    var a = availMap[k];
+    availOut.className = 'callout ' + a.cls;
+    availOut.innerHTML = a.html;
+    document.querySelectorAll('#availBtns button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.av === k);
+    });
+  }
+  document.querySelectorAll('#availBtns button').forEach(function (b) {
+    b.addEventListener('click', function () { setAvail(b.dataset.av); });
+  });
+  setAvail('healthy');
+
+  /* ---------- 6. Provider selector ---------- */
+  var provData = {
+    antigravity: {
+      title: 'Antigravity (Google official ACP agent)',
+      points: [
+        'Runs Google official Antigravity ACP agent on the selected host environment.',
+        'Uses a <strong>T3-managed CLI installation and sign-in separate from terminal or IDE</strong>.',
+        'Setup installs Google Antigravity CLI and starts Google sign-in; if no installer works/exists, T3 downloads a managed runtime (requires <strong>1.25 GiB+ free disk space</strong>).',
+        'Prefers a compatible <code>agy</code> executable on <code>PATH</code>, falls back to the managed runtime, and supports pinning a specific binary with <strong>Binary path</strong>.',
+        'Requires Antigravity <code>1.5.1+</code> (with <code>1.5.22+</code> recommended in the docs snapshot).',
+        'Supported sign-in methods (account-dependent): Google account, Gemini Enterprise, Gemini API key, and Agent Platform or Vertex AI.',
+        'Available models and thinking levels come from your Antigravity account. Closing the Antigravity desktop app does not stop a T3 Antigravity thread.'
+      ]
+    },
+    claude: {
+      title: 'Claude Code',
+      points: [
+        'T3 drives the Claude Code installation, login, skills, and plugins on the host.',
+        'T3 setup can install Claude Code if missing and initiate Claude Code sign-in.',
+        'Uses the host runtime integration — it is not automating the Claude desktop chat window.'
+      ]
+    },
+    codex: {
+      title: 'Codex',
+      points: [
+        'T3 runs OpenAI Codex CLI on the environment and uses the CLI sign-in.',
+        'Setup can install Codex CLI if missing.',
+        'A separate ChatGPT account connection runtime option also exists.',
+        'It does not click inside a Codex desktop GUI.'
+      ]
+    },
+    opencode: {
+      title: 'OpenCode',
+      points: [
+        'OpenCode must be installed and authenticated on the server machine by the user first.',
+        'Default mode runs a managed local OpenCode server process; an external OpenCode server URL can also be configured.',
+        'It does not control an OpenCode desktop window.'
+      ]
+    },
+    acp: {
+      title: 'ACP Registry agents & local ACP commands',
+      points: [
+        'Compatible agents can be added from the ACP Registry or configured as a local ACP command.',
+        'Registry agents are downloaded onto and executed on the T3 server host.',
+        'Credentials remain in each agent\'s own credential store.',
+        'Always review third-party agent source and license before adding one to your host.'
+      ]
+    },
+    others: {
+      title: 'Kiro, Pi, Muse Code, fx, and Grok Build',
+      points: [
+        'T3 supports additional coding agent harnesses on the host including Kiro, Pi, Muse Code, <code>fx</code>, and Grok Build.',
+        'Feature parity (mid-thread model switching, sub-agent delegation, native session listing) is provider-dependent.',
+        'All of them follow the same host runtime rule: installed and authenticated on the MacBook/host, never run on the phone.'
+      ]
+    }
+  };
+  var provDetail = document.getElementById('provDetail');
+  function showProv(k) {
+    var p = provData[k];
+    provDetail.innerHTML = '<h3>' + p.title + '</h3><ul class="clean">' + p.points.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+    document.querySelectorAll('#provTabs button').forEach(function (b) {
+      b.setAttribute('aria-selected', b.dataset.prov === k ? 'true' : 'false');
+    });
+  }
+  document.querySelectorAll('#provTabs button').forEach(function (b) {
+    b.addEventListener('click', function () { showProv(b.dataset.prov); });
+  });
+  showProv('antigravity');
+
+  /* ---------- 7. Antigravity Shared vs Separate Matrix & Lifecycle ---------- */
+  var agMatrixItems = [
+    { item: 'Project files', status: 'shared', label: 'Shared', note: 'Same MacBook folders when both point to the same project.' },
+    { item: 'Git branch', status: 'shared', label: 'Shared on disk', note: 'Same checkout on disk — beware simultaneous edits; use separate worktrees.' },
+    { item: 'Account quota & models', status: 'shared', label: 'Shared (same acct)', note: 'Counts against your Google/Antigravity quota if using the same account.' },
+    { item: 'Skills & rules', status: 'part', label: 'Partly shared', note: 'Project skills (.gemini/skills, .agents/skills, .agent/skills), global skills (~/.gemini/config/skills, ~/.gemini/antigravity-cli/skills), rules (~/.gemini/AGENTS.md, GEMINI.md, ~/.gemini/config/rules).' },
+    { item: 'MCP servers', status: 'part', label: 'Partly shared', note: 'Global MCP servers from ~/.gemini/config/mcp_config.json when both read that config.' },
+    { item: 'Login session', status: 'sep', label: 'Separate', note: 'T3 Antigravity sign-in is separate from terminal agy and desktop IDE sign-in.' },
+    { item: 'Chat / thread history', status: 'sep', label: 'Separate', note: 'Desktop chats stay in desktop; T3 threads stay in T3 (not part of Welcome auto-import).' },
+    { item: 'Running process', status: 'sep', label: 'Separate', note: 'T3 spawns its own background ACP runtime; closing desktop GUI does not kill it.' }
+  ];
+  var agMatrix = document.getElementById('agMatrix');
+  function renderAgMatrix(filter) {
+    agMatrix.innerHTML = '';
+    agMatrixItems.forEach(function (row) {
+      if (filter === 'shared' && row.status === 'sep') return;
+      if (filter === 'separate' && row.status !== 'sep') return;
+      var cls = row.status === 'shared' ? 'badge-shared' : (row.status === 'part' ? 'badge-part' : 'badge-sep');
+      var div = document.createElement('div');
+      div.className = 'matrix-row';
+      div.innerHTML = '<strong>' + row.item + '</strong><span class="' + cls + '">' + row.label + '</span><span class="small">' + row.note + '</span>';
+      agMatrix.appendChild(div);
+    });
+  }
+  document.querySelectorAll('[data-agf]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-agf]').forEach(function (x) { x.classList.toggle('active', x === b); });
+      renderAgMatrix(b.dataset.agf);
+    });
+  });
+  renderAgMatrix('all');
+
+  var agLifeData = {
+    disable: '<strong>Disable Antigravity in T3:</strong> Stops active T3 Antigravity sessions, while <strong>keeping</strong> saved login credentials and T3 thread history.',
+    signout: '<strong>Sign out:</strong> Stops sessions and <strong>removes</strong> the saved T3 Antigravity login, while <strong>keeping</strong> thread history.',
+    remove: '<strong>Remove downloaded runtime:</strong> Deletes the shared downloaded runtime on disk (after provider instances are disabled), while <strong>keeping</strong> credentials.'
+  };
+  var agLifeOut = document.getElementById('agLifeOut');
+  function setAgLife(k) {
+    agLifeOut.innerHTML = agLifeData[k];
+    document.querySelectorAll('#agLifeBtns button').forEach(function (b) { b.classList.toggle('active', b.dataset.agl === k); });
+  }
+  document.querySelectorAll('#agLifeBtns button').forEach(function (b) {
+    b.addEventListener('click', function () { setAgLife(b.dataset.agl); });
+  });
+  setAgLife('disable');
+
+  /* ---------- 9. Phone Approval Simulator ---------- */
+  var phoneBody = document.getElementById('phoneBody');
+  var permFeedback = document.getElementById('permFeedback');
+  var permDemoMode = 'supervised';
+
+  function renderPermDemo(actionResult) {
+    if (permDemoMode === 'supervised') {
+      phoneBody.innerHTML =
+        '<div style="font-weight:700;font-size:14px;">Approval required · Thread A</div>' +
+        '<div class="small muted" style="margin-top:2px;">Worktree: <code>~/projects/payment-service/.wt/fix-checkout</code></div>' +
+        '<div class="cmd-preview">$ npm test -- checkout.spec.ts</div>' +
+        '<div class="small muted" style="margin-bottom:10px;">Reason: Re-run failing checkout test after patch.</div>' +
+        '<div class="btn-row no-print">' +
+          '<button type="button" class="btn btn-primary btn-sm" id="actOnce">Approve once</button>' +
+          '<button type="button" class="btn btn-sm" id="actSess">Allow for session</button>' +
+          '<button type="button" class="btn btn-sm" id="actReject">Reject</button>' +
+        '</div>';
+      document.getElementById('actOnce').addEventListener('click', function () {
+        renderPermDemo('<strong>Approved once on phone → executed on MacBook:</strong> Decision traveled back over the tunnel. <code>npm test</code> ran inside the MacBook worktree.');
+      });
+      document.getElementById('actSess').addEventListener('click', function () {
+        renderPermDemo('<strong>Allowed for session/workspace (where supported) → executed on MacBook:</strong> Similar test commands in this session run without re-prompting. Still carries real MacBook access.');
+      });
+      document.getElementById('actReject').addEventListener('click', function () {
+        renderPermDemo('<strong>Rejected on phone:</strong> MacBook runtime halted the shell command and waits for steering instructions.');
+      });
+    } else {
+      phoneBody.innerHTML =
+        '<div style="font-weight:700;font-size:14px;color:var(--orange-ink);">Full access active · No prompt</div>' +
+        '<div class="small muted" style="margin-top:2px;">Worktree: <code>~/projects/payment-service/.wt/fix-checkout</code></div>' +
+        '<div class="cmd-preview">$ npm test -- checkout.spec.ts (auto-executed on MacBook)</div>' +
+        '<div class="small">Agent executed immediately on the MacBook without asking your phone. Use <strong>Supervised</strong> for demos and sensitive repositories.</div>';
+    }
+    permFeedback.className = 'callout ' + (permDemoMode === 'full' ? 'callout-danger' : 'callout-warn');
+    permFeedback.innerHTML = actionResult || (permDemoMode === 'supervised'
+      ? '<strong>Supervised mode:</strong> Choose an approval button on the simulated phone. Remember: tapping Approve grants real command execution on your MacBook.'
+      : '<strong>Full access risk:</strong> Runs with minimal or no prompts. Convenient, but any destructive command runs on the MacBook without pausing.');
+  }
+  document.getElementById('permSup').addEventListener('click', function () {
+    permDemoMode = 'supervised';
+    document.getElementById('permSup').setAttribute('aria-pressed', 'true');
+    document.getElementById('permFull').setAttribute('aria-pressed', 'false');
+    renderPermDemo();
+  });
+  document.getElementById('permFull').addEventListener('click', function () {
+    permDemoMode = 'full';
+    document.getElementById('permSup').setAttribute('aria-pressed', 'false');
+    document.getElementById('permFull').setAttribute('aria-pressed', 'true');
+    renderPermDemo();
+  });
+  renderPermDemo();
+
+  /* ---------- 10. Setup Checklist ---------- */
+  var setupSteps = [
+    'Install T3 Code on the host machine (MacBook) where code and agents will run.',
+    'Open T3 desktop or run the <code>t3</code> CLI on the host.',
+    'Set up at least one provider on the host (Antigravity, Claude Code, Codex via T3 setup; OpenCode/others installed &amp; authenticated on host first).',
+    'Confirm provider status is green and account models load.',
+    'Add or clone a project folder on the MacBook host.',
+    'Start a thread and choose provider, model, workspace or Git worktree, and permission mode.',
+    'For phone access, run <code>t3 up</code> on the host or enable T3 Connect in Settings → Sharing and access.',
+    'Sign in to the same T3 Connect account on the phone client.',
+    'Confirm the MacBook environment appears on the phone.',
+    'Keep the MacBook awake, logged in, powered, and online for unattended access (use <code>t3 service install</code>).',
+    'Test end-to-end with a harmless prompt in <strong>Supervised</strong> mode.',
+    'If connection fails, verify with <code>t3 status</code> and <code>t3 connect status</code> (and check device approval/revocation settings).'
+  ];
+  var chkList = document.getElementById('chkList');
+  var chkProgress = document.getElementById('chkProgress');
+  function updateChkCount() {
+    var done = chkList.querySelectorAll('input:checked').length;
+    chkProgress.textContent = done + ' / ' + setupSteps.length + ' completed';
+  }
+  setupSteps.forEach(function (txt, idx) {
+    var label = document.createElement('label');
+    label.className = 'chk-item';
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.addEventListener('change', function () {
+      label.classList.toggle('done', cb.checked);
+      updateChkCount();
+    });
+    var span = document.createElement('span');
+    span.innerHTML = '<strong>' + (idx + 1) + '.</strong> ' + txt;
+    label.appendChild(cb);
+    label.appendChild(span);
+    chkList.appendChild(label);
+  });
+  document.getElementById('chkReset').addEventListener('click', function () {
+    chkList.querySelectorAll('input').forEach(function (c) {
+      c.checked = false;
+      c.parentElement.classList.remove('done');
+    });
+    updateChkCount();
+  });
+
+  /* ---------- 11. Troubleshooting Decision Tree ---------- */
+  var tsNodes = {
+    s1: {
+      q: '1. Is the MacBook awake, logged in, powered, and online?',
+      detail: 'T3 background services stop on sleep, shutdown, or macOS logout. The phone cannot wake a sleeping MacBook.',
+      yes: 's2',
+      fix: 'Wake and unlock/log in to the MacBook and verify internet connectivity, then retry from the phone.'
+    },
+    s2: {
+      q: '2. Is the T3 background service running? (Run <code>t3 service status</code>)',
+      detail: 'Closing the desktop app\'s last window stops the embedded server. The background user service keeps running.',
+      yes: 's3',
+      fix: 'Run <code>t3 service install</code> or <code>t3 service restart</code>, and inspect <code>~/.t3/userdata/logs/boot-service.log</code>.'
+    },
+    s3: {
+      q: '3. Is T3 Connect enabled and signed in to the SAME account on host and phone? (<code>t3 connect status</code>)',
+      detail: 'Mismatched accounts or disabled T3 Connect prevents relay discovery (and check device approval if enabled).',
+      yes: 's4',
+      fix: 'Run <code>t3 up</code> or enable T3 Connect in Settings → Sharing and access, and verify matching accounts on both devices.'
+    },
+    s4: {
+      q: '4. Does <code>t3 connect status</code> show the tunnel connected?',
+      detail: 'Remember: an empty <code>lsof -nP -i :7844</code> output is not reliable proof by itself.',
+      yes: 's5',
+      fix: 'A corporate VPN or firewall may allow HTTPS (443) while blocking outbound TCP/UDP port <strong>7844</strong> required by <code>cloudflared</code>. Test off VPN or allow outbound 7844.'
+    },
+    s5: {
+      q: '5. Is the local T3 server answering on loopback (commonly <code>127.0.0.1:3773</code>)?',
+      detail: 'Check with <code>lsof -nP -iTCP:3773 -sTCP:LISTEN</code>. Tunnel up + 3773 silent means the server isn\'t listening locally.',
+      yes: 's6',
+      fix: 'Run <code>t3 service restart</code> and check <code>boot-service.log</code> for port collisions or crashes.'
+    },
+    s6: {
+      q: '6. Does T3 connect fine, but the provider fails to start a thread?',
+      detail: 'Check host provider binary installation, host authentication, <code>PATH</code> or Binary path, and loaded models.',
+      yes: 's7',
+      fix: 'Install/authenticate the provider on the MacBook host, verify <code>which &lt;cli&gt;</code> or set Binary path, and refresh provider status.'
+    },
+    s7: {
+      q: '7. Does Antigravity work in the desktop app, yet fail inside T3?',
+      detail: 'T3 Antigravity sign-in and runtime are separate from terminal and IDE sign-in.',
+      yes: 's8',
+      fix: 'Sign in to Antigravity inside T3 provider settings. Check <code>which agy</code> or verify T3\'s managed runtime (needs >=1.25 GiB free disk, 1.5.1+ / 1.5.22+ recommended).'
+    },
+    s8: {
+      q: '8. Are desktop Antigravity chats missing inside T3?',
+      detail: 'Expected behavior: desktop Antigravity chat history and T3 thread history are separate (and Welcome import scans Claude Code, Codex, and Pi only).',
+      yes: 'done',
+      fix: 'Check <em>List sessions</em> on the provider card if present, or ask desktop Antigravity for a compact handoff summary and paste it into a new T3 thread in the same project.'
+    },
+    done: {
+      q: 'All 8 layers verified!',
+      detail: 'Host awake, background service active, T3 Connect authenticated, tunnel connected, loopback 3773 listening, provider authenticated, and history expectations aligned.',
+      yes: null,
+      fix: null
+    }
+  };
+  var tsTrailEl = document.getElementById('tsTrail');
+  var tsStageEl = document.getElementById('tsStage');
+  var tsHistory = ['s1'];
+
+  function renderTS(outcomeHtml) {
+    var curKey = tsHistory[tsHistory.length - 1];
+    var node = tsNodes[curKey];
+    tsTrailEl.innerHTML = tsHistory.map(function (k, i) {
+      return '<span class="ts-crumb">' + (i + 1) + '. ' + k.toUpperCase() + '</span>';
+    }).join('');
+
+    var html = '<h3 style="margin-bottom:6px;">' + node.q + '</h3>' +
+      '<p class="small muted" style="margin:0 0 12px;">' + node.detail + '</p>';
+
+    if (node.yes) {
+      html += '<div class="btn-row no-print">' +
+        '<button type="button" class="btn btn-primary btn-sm" id="tsYes">Yes — next check</button>' +
+        '<button type="button" class="btn btn-sm" id="tsNo">No — show fix</button>' +
+        (tsHistory.length > 1 ? '<button type="button" class="btn btn-sm" id="tsPrev">Previous</button>' : '') +
+        '<button type="button" class="btn btn-sm" id="tsRestart">Restart</button>' +
+      '</div>';
+    } else {
+      html += '<div class="btn-row no-print"><button type="button" class="btn btn-sm" id="tsRestart">Restart decision tree</button></div>';
+    }
+
+    if (outcomeHtml) {
+      html += '<div class="callout callout-warn" style="margin-top:12px;">' + outcomeHtml + '</div>';
+    }
+    tsStageEl.innerHTML = html;
+
+    var yesBtn = document.getElementById('tsYes');
+    var noBtn = document.getElementById('tsNo');
+    var prevBtn = document.getElementById('tsPrev');
+    var rstBtn = document.getElementById('tsRestart');
+    if (yesBtn) yesBtn.addEventListener('click', function () { tsHistory.push(node.yes); renderTS(); });
+    if (noBtn) noBtn.addEventListener('click', function () { renderTS('<strong>Fix here:</strong> ' + node.fix); });
+    if (prevBtn) prevBtn.addEventListener('click', function () { tsHistory.pop(); renderTS(); });
+    if (rstBtn) rstBtn.addEventListener('click', function () { tsHistory = ['s1']; renderTS(); });
+  }
+  renderTS();
+
+  /* ---------- 12. Misconception Quiz & FAQ ---------- */
+  var quizQuestions = [
+    {
+      q: '1. Where does the coding agent actually run when controlled from the phone?',
+      opts: ['On the phone inside the T3 mobile app', 'On T3 cloud servers', 'On the MacBook host'],
+      ans: 2,
+      why: 'Project files, provider runtimes, logins, and command execution all stay on the MacBook host.'
+    },
+    {
+      q: '2. If the Antigravity desktop app is closed, can a T3 Antigravity thread still run?',
+      opts: ['No — T3 clicks inside the desktop GUI', 'Yes — if the host, T3 server, ACP runtime, and T3 sign-in are working'],
+      ans: 1,
+      why: 'T3 drives the headless Antigravity ACP agent runtime, not the desktop GUI window.'
+    },
+    {
+      q: '3. Local network (LAN) is off. Does that prove the phone cannot connect?',
+      opts: ['Yes — phone access requires local Wi-Fi', 'No — it can connect through the T3 Connect tunnel'],
+      ans: 1,
+      why: 'LAN off only disables the direct local route. In our worked example, T3 Connect carries traffic over Cloudflare tunnel.'
+    },
+    {
+      q: '4. What does 127.0.0.1:3773 mean in the snapshot?',
+      opts: ['A public IP the phone dials directly', 'T3 server listens on loopback port 3773 on the MacBook only'],
+      ans: 1,
+      why: '127.0.0.1 always means the local machine itself. cloudflared receives tunnel traffic and forwards locally to 127.0.0.1:3773.'
+    },
+    {
+      q: '5. Will Antigravity desktop chats automatically appear as T3 threads?',
+      opts: ['Yes, T3 syncs desktop history automatically', 'No — desktop chats and T3 threads have separate histories'],
+      ans: 1,
+      why: 'Histories are separate (and Welcome import scans Claude Code, Codex, and Pi only). Use a compact handoff summary if moving work.'
+    },
+    {
+      q: '6. Does T3 Code provide or resell the model subscription?',
+      opts: ['Yes, tokens are billed through T3', 'No — you bring your own provider subscription or API key on the host'],
+      ans: 1,
+      why: 'T3 is an open-source control plane; usage counts against your own provider account or API keys.'
+    },
+    {
+      q: '7. If the MacBook goes to sleep mid-task, does the phone finish the task?',
+      opts: ['Yes, the phone continues execution', 'No — work pauses or becomes unavailable until the host is back awake'],
+      ans: 1,
+      why: 'The phone is a remote control. No agent execution happens on the phone.'
+    },
+    {
+      q: '8. Are project files shared between desktop Antigravity and T3 Antigravity?',
+      opts: ['No, T3 copies the repo to T3 cloud', 'Yes, if both point to the same MacBook folder — though conversation context is still separate'],
+      ans: 1,
+      why: 'Both read/write the same MacBook disk folder, so use separate Git worktrees for parallel threads to avoid file conflicts.'
+    }
+  ];
+
+  var quizContainer = document.getElementById('quizContainer');
+  var quizScoreEl = document.getElementById('quizScore');
+  var quizAnswers = {};
+
+  function updateQuizScore() {
+    var answered = Object.keys(quizAnswers).length;
+    var correct = Object.keys(quizAnswers).filter(function (k) { return quizAnswers[k] === quizQuestions[k].ans; }).length;
+    quizScoreEl.textContent = 'Score: ' + correct + ' / ' + quizQuestions.length + ' correct (' + answered + ' answered)';
+  }
+
+  function renderQuiz() {
+    quizContainer.innerHTML = '';
+    quizQuestions.forEach(function (item, qi) {
+      var card = document.createElement('div');
+      card.className = 'quiz-card';
+      var title = document.createElement('div');
+      title.innerHTML = '<strong>' + item.q + '</strong>';
+      card.appendChild(title);
+
+      var opts = document.createElement('div');
+      opts.className = 'quiz-opts';
+      var fb = document.createElement('div');
+      fb.className = 'quiz-fb';
+
+      item.opts.forEach(function (optTxt, oi) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'quiz-opt';
+        b.textContent = optTxt;
+        if (quizAnswers[qi] !== undefined) {
+          if (oi === item.ans) b.classList.add('correct');
+          else if (oi === quizAnswers[qi]) b.classList.add('wrong');
+        }
+        b.addEventListener('click', function () {
+          quizAnswers[qi] = oi;
+          renderQuiz();
+        });
+        opts.appendChild(b);
+      });
+      if (quizAnswers[qi] !== undefined) {
+        var ok = quizAnswers[qi] === item.ans;
+        fb.innerHTML = (ok ? '<strong style="color:var(--green-ink);">Correct.</strong> ' : '<strong style="color:var(--danger-ink);">Not quite.</strong> ') + item.why;
+      }
+      card.appendChild(opts);
+      card.appendChild(fb);
+      quizContainer.appendChild(card);
+    });
+    updateQuizScore();
+  }
+  document.getElementById('quizReset').addEventListener('click', function () { quizAnswers = {}; renderQuiz(); });
+  renderQuiz();
+
+  /* FAQ */
+  var faqs = [
+    ['Is T3 Code another coding model?', 'No. It coordinates existing coding-agent runtimes and models you already configure on the host.'],
+    ['Why use T3 if Antigravity already has a desktop app?', 'One interface across multiple providers (Antigravity, Claude Code, Codex, OpenCode, etc.), phone remote control, unified thread management, Git worktrees, remote approvals, and host access away from your desk.'],
+    ['Does the phone need the project files?', 'No. Project files stay on the host MacBook. The phone displays thread state, diffs, approval prompts, and streamed output.'],
+    ['Can I start on desktop and continue on phone?', 'Yes, if both clients connect to the same host environment and T3 thread.'],
+    ['Can I use multiple MacBooks or servers?', 'Yes, T3 clients can connect to multiple host environments, subject to account linking, SSH/route setup, and host availability.'],
+    ['Does T3 Connect need router port forwarding?', 'No. cloudflared opens outbound tunnel connections from the host to Cloudflare.'],
+    ['Why did lsof show nothing for port 7844?', 'Port 7844 is used outbound by cloudflared to Cloudflare (often UDP/QUIC) rather than as a local inbound listener. Always check t3 connect status as the primary truth.'],
+    ['Why sign in to Antigravity again inside T3?', 'T3 Antigravity uses a T3-managed CLI installation and sign-in separate from your terminal agy session or desktop IDE sign-in.'],
+    ['Will usage count against my Antigravity quota?', 'Yes. Models, thinking levels, and limits come from the Antigravity account configured in that T3 provider instance.'],
+    ['What happens if two agents edit the same folder?', 'They can conflict or overwrite each other\'s edits. Use separate Git worktrees for parallel coding threads.']
+  ];
+  var faqContainer = document.getElementById('faqContainer');
+  faqs.forEach(function (pair, i) {
+    var d = document.createElement('details');
+    d.className = 'faq-item';
+    if (i === 0) d.open = true;
+    d.innerHTML = '<summary>' + pair[0] + '</summary><p>' + pair[1] + '</p>';
+    faqContainer.appendChild(d);
+  });
+
+  /* Keyboard arrow navigation across tablists */
+  document.querySelectorAll('[role="tablist"]').forEach(function (list) {
+    var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+    tabs.forEach(function (tab, idx) {
+      tab.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          var next = tabs[(idx + 1) % tabs.length];
+          next.focus();
+          next.click();
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          var prev = tabs[(idx - 1 + tabs.length) % tabs.length];
+          prev.focus();
+          prev.click();
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
